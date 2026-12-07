@@ -1,0 +1,2086 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MindSketch Whiteboard — Interactive Mind Map</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #13151a;
+      --grid-color: rgba(255, 255, 255, 0.04);
+      --glass-bg: rgba(24, 27, 34, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.09);
+      --sidebar-bg: #171920;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: #f3f4f6;
+      font-family: 'Inter', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    /* Infinite dark grid canvas */
+    #viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
+      background-size: 36px 36px;
+      cursor: grab;
+    }
+
+    #viewport.panning {
+      cursor: grabbing;
+    }
+
+    #world {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    #edges-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      overflow: visible;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #nodes-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 2;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Gemini-Style Collapsible Sidebar */
+    #sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 284px;
+      max-width: 85vw;
+      background: var(--sidebar-bg);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      z-index: 50;
+      transform: translateX(-100%);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 16px 0 40px rgba(0, 0, 0, 0.55);
+    }
+
+    #sidebar.open {
+      transform: translateX(0);
+    }
+
+    #sidebar-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(2px);
+      z-index: 45;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    #sidebar-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Mind map text node */
+    .mm-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      transition: box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+      cursor: pointer;
+      white-space: nowrap;
+      pointer-events: auto;
+    }
+
+    .mm-node.root-node {
+      background: linear-gradient(135deg, #252a36 0%, #1b1f29 100%);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      padding: 14px 26px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .mm-node.branch-node {
+      background: rgba(29, 34, 44, 0.92);
+      border: 1.5px solid rgba(255, 255, 255, 0.09);
+      padding: 8px 16px;
+      font-size: 14.5px;
+      font-weight: 500;
+      color: #e5e7eb;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+
+    .mm-node.branch-node:hover {
+      background: rgba(40, 46, 60, 0.98);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .mm-node.selected,
+    .wb-card.selected {
+      box-shadow: 0 0 0 2.5px #38bdf8, 0 10px 28px rgba(56, 189, 248, 0.25) !important;
+      border-color: #38bdf8 !important;
+    }
+
+    .mm-node-text {
+      outline: none;
+      min-width: 24px;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    .mm-node.editing .mm-node-text,
+    .wb-title-input {
+      user-select: text;
+      -webkit-user-select: text;
+      cursor: text;
+    }
+
+    /* Whiteboard Branch Card */
+    .wb-card {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      border-radius: 14px;
+      background: #1b1f29;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      pointer-events: auto;
+      overflow: visible;
+      transition: box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .wb-header {
+      height: 36px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 13px 13px 0 0;
+      cursor: pointer;
+    }
+
+    .wb-canvas-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 0 0 13px 13px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .wb-bg-dark {
+      background-color: #161922;
+    }
+    .wb-bg-light {
+      background-color: #f8fafc;
+    }
+    .wb-bg-dots {
+      background-color: #161922;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    .wb-resize-handle {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 20px;
+      height: 20px;
+      cursor: nwse-resize;
+      z-index: 15;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 4px;
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    .wb-resize-handle:hover {
+      color: #38bdf8;
+    }
+
+    /* Collapse / Expand glowing circular toggle button */
+    .mm-toggle-btn {
+      position: absolute;
+      top: 50%;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 20;
+      transition: transform 0.15s ease;
+      background: #13151a;
+      font-size: 10px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .mm-toggle-btn:hover {
+      transform: translateY(-50%) scale(1.18);
+    }
+
+    .mm-toggle-btn.side-right {
+      right: -28px;
+      transform: translateY(-50%);
+    }
+
+    .mm-toggle-btn.side-left {
+      left: -28px;
+      transform: translateY(-50%);
+    }
+
+    .mm-toggle-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+    }
+
+    .mm-edge {
+      fill: none;
+      stroke-linecap: round;
+    }
+
+    /* Project item hover actions */
+    .project-item .project-actions {
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .project-item:hover .project-actions,
+    .project-item.active .project-actions {
+      opacity: 1;
+    }
+
+    @media (hover: none) {
+      .project-item .project-actions {
+        opacity: 1;
+      }
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    #toast {
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar Backdrop (for mobile/tablet & click-outside close) -->
+  <div id="sidebar-backdrop"></div>
+
+  <!-- Gemini-Style Collapsible Left Sidebar -->
+  <aside id="sidebar" aria-label="แถบจัดการโปรเจกต์">
+    <!-- Sidebar Header -->
+    <div class="px-4 pt-4 pb-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+          <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 9V4"/>
+            <path d="M14.6 13.5 19 16"/>
+            <path d="M9.4 13.5 5 16"/>
+          </svg>
+        </div>
+        <div>
+          <div class="font-bold text-sm text-white leading-tight">MindSketch</div>
+          <div class="text-[10px] text-gray-400">Whiteboard Mind Map</div>
+        </div>
+      </div>
+      <button id="btn-close-sidebar" title="ปิดแถบด้านข้าง" class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+    </div>
+
+    <!-- New Mind Map Pill Button -->
+    <div class="px-3.5 pb-3">
+      <button id="btn-new-project" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-gradient-to-r from-sky-500/20 to-indigo-500/20 hover:from-sky-500/30 hover:to-indigo-500/30 border border-sky-400/30 text-sky-200 text-xs font-semibold transition shadow-sm">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>สร้าง Mind Map ใหม่</span>
+      </button>
+    </div>
+
+    <!-- Search Input -->
+    <div class="px-3.5 pb-2">
+      <div class="relative">
+        <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="sidebar-search" type="text" placeholder="ค้นหาโปรเจกต์..." class="w-full bg-white/5 border border-white/10 rounded-xl pl-8 pr-3 py-1.5 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-sky-400/50 transition" />
+      </div>
+    </div>
+
+    <!-- Section Title -->
+    <div class="px-4 py-1.5 text-[11px] font-semibold text-gray-400 tracking-wide">
+      โปรเจกต์ที่บันทึกไว้
+    </div>
+
+    <!-- Scrollable Project List -->
+    <div id="project-list" class="flex-1 overflow-y-auto px-2.5 space-y-1 pb-3"></div>
+
+    <!-- Sidebar Footer (Import / Backup All) -->
+    <div class="p-3 border-t border-white/10 grid grid-cols-2 gap-2 bg-black/20">
+      <button id="btn-sidebar-import" class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 text-[11px] font-medium transition">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>นำเข้า JSON</span>
+      </button>
+      <button id="btn-sidebar-backup" class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 text-[11px] font-medium transition">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>ส่งออกทั้งหมด</span>
+      </button>
+      <input id="file-import-input" type="file" accept=".json" class="hidden" />
+    </div>
+  </aside>
+
+  <!-- Main Infinite Mind Map Canvas -->
+  <div id="viewport">
+    <div id="world">
+      <svg id="edges-layer" width="1" height="1"></svg>
+      <div id="nodes-layer"></div>
+    </div>
+  </div>
+
+  <!-- Top Floating Header / Toolbar -->
+  <header class="fixed top-3 left-3 right-3 z-30 flex items-center justify-between gap-2 pointer-events-none">
+    <!-- Left: Hamburger Menu + Editable Project Title + Save Status -->
+    <div class="glass-panel rounded-2xl px-2 py-1.5 flex items-center gap-2 pointer-events-auto max-w-[60vw] sm:max-w-[46vw]">
+      <button id="btn-hamburger" title="เปิดเมนูโปรเจกต์ (☰)" class="p-2 rounded-xl text-gray-200 hover:bg-white/10 transition shrink-0">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="4" y1="6" x2="20" y2="6"/>
+          <line x1="4" y1="12" x2="20" y2="12"/>
+          <line x1="4" y1="18" x2="20" y2="18"/>
+        </svg>
+      </button>
+
+      <input id="current-project-title" type="text" value="SQL Course" title="คลิกเพื่อเปลี่ยนชื่อโปรเจกต์"
+        class="bg-transparent text-sm font-semibold text-white focus:bg-white/10 focus:outline-none rounded-lg px-2 py-1 min-w-[90px] w-32 sm:w-48 truncate transition" />
+
+      <div class="hidden md:flex items-center gap-1.5 text-[11px] text-emerald-400/90 px-2 py-1 rounded-lg bg-emerald-500/10 shrink-0" id="save-badge">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <span id="save-status-text">บันทึกแล้ว ✓</span>
+      </div>
+
+      <button id="btn-manual-save" title="บันทึกทันที (Ctrl+S)" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-medium transition shrink-0">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span class="hidden sm:inline">บันทึก</span>
+      </button>
+    </div>
+
+    <!-- Right: Undo/Redo + Export PNG/JSON + Help -->
+    <div class="glass-panel rounded-2xl px-2 py-1.5 flex items-center gap-1 pointer-events-auto overflow-x-auto no-scrollbar">
+      <button id="btn-undo" title="ย้อนกลับ (Ctrl+Z)" class="p-2 rounded-xl text-gray-300 hover:bg-white/10 disabled:opacity-30 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+      </button>
+      <button id="btn-redo" title="ทำซ้ำ (Ctrl+Y)" class="p-2 rounded-xl text-gray-300 hover:bg-white/10 disabled:opacity-30 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+      </button>
+
+      <div class="h-4 w-px bg-white/10 mx-0.5"></div>
+
+      <button id="btn-export-png" title="ส่งออกเป็นรูปภาพ PNG ความละเอียดสูง" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-emerald-300 hover:bg-emerald-500/15 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+        <span class="hidden sm:inline">PNG</span>
+      </button>
+      <button id="btn-export-json" title="ส่งออกโปรเจกต์นี้ (.json)" class="p-2 rounded-xl text-gray-300 hover:bg-white/10 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+      <button id="btn-help" title="คีย์ลัดและวิธีใช้งาน" class="p-2 rounded-xl text-gray-300 hover:bg-white/10 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Selected Node Action Bar -->
+  <div id="node-toolbar" class="fixed top-[68px] left-1/2 -translate-x-1/2 z-20 max-w-[94vw]">
+    <div class="glass-panel rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <button id="btn-add-child" title="เพิ่มกิ่งย่อย (Tab)" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-medium transition shrink-0">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>+ กิ่งย่อย</span>
+      </button>
+      <button id="btn-add-wb" title="แตกแขนงไวท์บอร์ด (Shift+Tab)" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 text-xs font-medium transition shrink-0">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+        <span>+ ไวท์บอร์ด</span>
+      </button>
+      <button id="btn-add-sibling" title="เพิ่มกิ่งระดับเดียวกัน (Enter)" class="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200 text-xs font-medium transition shrink-0">
+        <span>กิ่งข้างเคียง</span>
+      </button>
+      <button id="btn-delete-node" title="ลบโหนดที่เลือก (Delete)" class="p-1.5 rounded-xl text-rose-400 hover:bg-rose-500/15 transition shrink-0">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+      </button>
+
+      <div class="h-4 w-px bg-white/10 mx-0.5 shrink-0"></div>
+
+      <!-- Branch Color Swatches -->
+      <div id="branch-color-swatches" class="flex items-center gap-1.5 shrink-0"></div>
+    </div>
+  </div>
+
+  <!-- Bottom-Right Zoom & Fit Controls -->
+  <div class="fixed bottom-4 right-4 z-20 glass-panel rounded-2xl p-1.5 flex items-center gap-1">
+    <button id="btn-zoom-out" title="ซูมออก" class="p-2 rounded-xl text-gray-300 hover:bg-white/10 transition">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <button id="btn-zoom-reset" title="รีเซ็ตซูม 100%" class="px-2 py-1 rounded-lg text-xs font-semibold text-gray-200 hover:bg-white/10 transition min-w-[46px]">
+      100%
+    </button>
+    <button id="btn-zoom-in" title="ซูมเข้า" class="p-2 rounded-xl text-gray-300 hover:bg-white/10 transition">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <div class="h-4 w-px bg-white/10 mx-0.5"></div>
+    <button id="btn-fit-screen" title="จัดกึ่งกลางพอดีหน้าจอ" class="p-2 rounded-xl text-sky-300 hover:bg-sky-500/15 transition">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+    </button>
+  </div>
+
+  <!-- Fullscreen Whiteboard Modal Editor -->
+  <div id="wb-modal" class="fixed inset-0 z-50 hidden flex-col bg-[#0f1117]">
+    <!-- Modal Top Bar -->
+    <div class="px-4 py-2.5 border-b border-white/10 bg-[#171a23] flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+        <input id="wb-modal-title" type="text" class="bg-transparent text-sm font-bold text-white focus:bg-white/10 focus:outline-none rounded-lg px-2 py-1 w-44 sm:w-64" />
+      </div>
+
+      <!-- Full Drawing Toolkit -->
+      <div class="flex items-center gap-1 flex-wrap">
+        <button data-wb-tool="pen" title="ปากกา" class="wb-tool-btn p-2 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-400/30 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+        </button>
+        <button data-wb-tool="highlighter" title="ไฮไลท์" class="wb-tool-btn p-2 rounded-xl text-gray-300 hover:bg-white/10 border border-transparent transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+        </button>
+        <button data-wb-tool="line" title="เส้นตรง" class="wb-tool-btn p-2 rounded-xl text-gray-300 hover:bg-white/10 border border-transparent transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="19" x2="19" y2="5"/></svg>
+        </button>
+        <button data-wb-tool="arrow" title="ลูกศร" class="wb-tool-btn p-2 rounded-xl text-gray-300 hover:bg-white/10 border border-transparent transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="9 5 19 5 19 15"/></svg>
+        </button>
+        <button data-wb-tool="rect" title="สี่เหลี่ยม" class="wb-tool-btn p-2 rounded-xl text-gray-300 hover:bg-white/10 border border-transparent transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+        </button>
+        <button data-wb-tool="circle" title="วงกลม" class="wb-tool-btn p-2 rounded-xl text-gray-300 hover:bg-white/10 border border-transparent transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
+        </button>
+        <button data-wb-tool="eraser" title="ยางลบ" class="wb-tool-btn p-2 rounded-xl text-gray-300 hover:bg-white/10 border border-transparent transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/></svg>
+        </button>
+
+        <div class="h-5 w-px bg-white/10 mx-1"></div>
+
+        <!-- Colors -->
+        <div id="wb-modal-colors" class="flex items-center gap-1.5"></div>
+
+        <div class="h-5 w-px bg-white/10 mx-1"></div>
+
+        <!-- Stroke Width -->
+        <input id="wb-modal-width" type="range" min="2" max="24" value="4" title="ขนาดเส้น" class="w-16 sm:w-20 accent-sky-400 cursor-pointer" />
+
+        <div class="h-5 w-px bg-white/10 mx-1"></div>
+
+        <!-- Background Switcher -->
+        <button id="wb-modal-bg-btn" title="สลับพื้นหลัง (มืด / สว่าง / ตารางจุด)" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-gray-200 transition">
+          พื้นหลัง: มืด
+        </button>
+
+        <!-- Undo / Redo / Clear -->
+        <button id="wb-modal-undo" title="ย้อนกลับเส้น" class="p-2 rounded-xl text-gray-300 hover:bg-white/10 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        </button>
+        <button id="wb-modal-redo" title="ทำซ้ำเส้น" class="p-2 rounded-xl text-gray-300 hover:bg-white/10 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+        </button>
+        <button id="wb-modal-clear" title="ล้างกระดาน" class="px-2.5 py-1.5 rounded-xl text-rose-400 hover:bg-rose-500/15 text-xs font-medium transition">
+          ล้าง
+        </button>
+      </div>
+
+      <button id="wb-modal-close" class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold transition">
+        เสร็จสิ้น
+      </button>
+    </div>
+
+    <!-- Fullscreen Drawing Canvas Area -->
+    <div class="flex-1 flex items-center justify-center p-3 sm:p-6 overflow-hidden">
+      <div id="wb-modal-stage" class="relative w-full h-full max-w-5xl max-h-[78vh] rounded-2xl border border-white/15 shadow-2xl overflow-hidden wb-bg-dark cursor-crosshair" style="aspect-ratio: 16 / 10; touch-action: none;">
+        <svg id="wb-modal-svg" viewBox="0 0 800 500" preserveAspectRatio="none" class="w-full h-full block"></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold text-white">ยืนยันการทำรายการ</h3>
+      <p id="confirm-message" class="text-sm text-gray-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="confirm-cancel" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-300 hover:bg-white/10 transition">ยกเลิก</button>
+        <button id="confirm-ok" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-500 hover:bg-rose-600 text-white transition">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Rename Modal -->
+  <div id="rename-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <h3 class="text-base font-bold text-white">เปลี่ยนชื่อโปรเจกต์</h3>
+      <input id="rename-input" type="text" class="w-full bg-white/5 border border-white/15 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400" />
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="rename-cancel" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-300 hover:bg-white/10 transition">ยกเลิก</button>
+        <button id="rename-ok" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white transition">บันทึกชื่อ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <h3 class="text-base font-bold text-white">คีย์ลัดและวิธีใช้งาน</h3>
+        <button id="help-close" class="p-1.5 rounded-lg text-gray-400 hover:bg-white/10">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs text-gray-300">
+        <div class="flex justify-between py-1 border-b border-white/5"><span>เพิ่มกิ่งย่อย</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-sky-300">Tab</kbd></div>
+        <div class="flex justify-between py-1 border-b border-white/5"><span>แตกแขนงไวท์บอร์ด</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-purple-300">Shift + Tab</kbd></div>
+        <div class="flex justify-between py-1 border-b border-white/5"><span>เพิ่มกิ่งระดับเดียวกัน</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-gray-200">Enter</kbd></div>
+        <div class="flex justify-between py-1 border-b border-white/5"><span>แก้ไขข้อความในโหนด</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-gray-200">ดับเบิลคลิก</kbd></div>
+        <div class="flex justify-between py-1 border-b border-white/5"><span>ลบโหนดที่เลือก</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-rose-300">Delete</kbd></div>
+        <div class="flex justify-between py-1 border-b border-white/5"><span>ย้อนกลับ / ทำซ้ำ</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-gray-200">Ctrl+Z / Ctrl+Y</kbd></div>
+        <div class="flex justify-between py-1 border-b border-white/5"><span>บันทึกทันที</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-emerald-300">Ctrl + S</kbd></div>
+        <p class="text-gray-400 pt-2 leading-relaxed">
+          • กดปุ่ม <b>☰ มุมซ้ายบน</b> เพื่อเปิดแถบด้านข้างสไตล์ Gemini สำหรับสร้าง สลับ ค้นหา และสำรองโปรเจกต์ทั้งหมด<br/>
+          • วาดลงบนการ์ดไวท์บอร์ดได้ทันทีด้วยเมาส์หรือ Apple Pencil และกดปุ่ม <b>⤢</b> เพื่อเปิดโหมดวาดเต็มจอ
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 glass-panel rounded-xl px-4 py-2 text-xs font-medium text-white opacity-0 pointer-events-none translate-y-2">
+    แจ้งเตือน
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'mindsketch_projects_v2';
+      const BRANCH_COLORS = ['#a855f7', '#3b82f6', '#06b6d4', '#10b981', '#84cc16', '#eab308', '#f97316', '#ef4444', '#ec4899'];
+      const DRAW_COLORS = ['#ffffff', '#38bdf8', '#a855f7', '#34d399', '#facc15', '#fb7185', '#1e293b'];
+
+      // Logical coordinate space for all whiteboard strokes
+      const WB_LOGICAL_W = 800;
+      const WB_LOGICAL_H = 500;
+
+      const uid = () => 'id_' + Math.random().toString(36).slice(2, 10);
+
+      // Starter Project 1: SQL Course (with pre-attached Whiteboard Branch & sample sketch)
+      function createSqlStarterProject() {
+        return {
+          id: uid(),
+          title: 'SQL Course',
+          updatedAt: Date.now(),
+          root: {
+            id: 'root_sql',
+            type: 'text',
+            text: 'SQL Course',
+            color: '#38bdf8',
+            collapsed: false,
+            children: [
+              {
+                id: uid(), type: 'text', text: '#1 Introduction', color: '#a855f7', side: 'left', collapsed: false,
+                children: [
+                  {
+                    id: uid(), type: 'whiteboard', text: 'ภาพรวมสถาปัตยกรรม DB', color: '#a855f7',
+                    width: 280, height: 185, bg: 'dots', collapsed: false,
+                    strokes: [
+                      { id: uid(), tool: 'rect', color: '#38bdf8', width: 5, points: [{ x: 110, y: 140 }, { x: 310, y: 310 }] },
+                      { id: uid(), tool: 'arrow', color: '#facc15', width: 5, points: [{ x: 330, y: 225 }, { x: 470, y: 225 }] },
+                      { id: uid(), tool: 'circle', color: '#a855f7', width: 5, points: [{ x: 500, y: 145 }, { x: 680, y: 305 }] },
+                      { id: uid(), tool: 'pen', color: '#34d399', width: 4, points: [{ x: 150, y: 370 }, { x: 240, y: 390 }, { x: 360, y: 365 }, { x: 520, y: 395 }, { x: 640, y: 370 }] }
+                    ],
+                    children: []
+                  }
+                ]
+              },
+              { id: uid(), type: 'text', text: '#2 Query Data (SELECT)', color: '#3b82f6', side: 'left', collapsed: true, children: [
+                { id: uid(), type: 'text', text: 'SELECT / FROM / DISTINCT', color: '#3b82f6', collapsed: false, children: [] }
+              ]},
+              { id: uid(), type: 'text', text: '#3 Data Definition (DDL)', color: '#06b6d4', side: 'left', collapsed: false, children: [] },
+              { id: uid(), type: 'text', text: '#4 Data Manipulation (DML)', color: '#14b8a6', side: 'left', collapsed: false, children: [] },
+              { id: uid(), type: 'text', text: '#5 Filtering Data', color: '#22c55e', side: 'left', collapsed: false, children: [] },
+              { id: uid(), type: 'text', text: '#6 Combining Data', color: '#84cc16', side: 'left', collapsed: false, children: [] },
+              { id: uid(), type: 'text', text: '#7 Row-Level Functions', color: '#3b82f6', side: 'right', collapsed: false, children: [] },
+              { id: uid(), type: 'text', text: '#8 Aggregation & Analytical', color: '#a855f7', side: 'right', collapsed: false, children: [] },
+              { id: uid(), type: 'text', text: '#9 Advanced SQL Techniques', color: '#ec4899', side: 'right', collapsed: true, children: [
+                { id: uid(), type: 'text', text: 'CTEs & Window Functions', color: '#ec4899', collapsed: false, children: [] }
+              ]},
+              { id: uid(), type: 'text', text: '#10 Performance Optimization', color: '#ef4444', side: 'right', collapsed: false, children: [] },
+              { id: uid(), type: 'text', text: '#11 AI & SQL', color: '#f97316', side: 'right', collapsed: false, children: [] },
+              { id: uid(), type: 'text', text: '#12 SQL Projects', color: '#eab308', side: 'right', collapsed: false, children: [] }
+            ]
+          }
+        };
+      }
+
+      // Starter Project 2: Clean Thai starter map
+      function createBlankStarterProject(title = 'ไอเดียโปรเจกต์ใหม่') {
+        return {
+          id: uid(),
+          title,
+          updatedAt: Date.now() - 60000,
+          root: {
+            id: uid(),
+            type: 'text',
+            text: title,
+            color: '#38bdf8',
+            collapsed: false,
+            children: [
+              {
+                id: uid(),
+                type: 'whiteboard',
+                text: 'กระดานสเก็ตช์ไอเดีย',
+                color: '#a855f7',
+                side: 'right',
+                width: 300,
+                height: 200,
+                bg: 'dark',
+                collapsed: false,
+                strokes: [],
+                children: []
+              }
+            ]
+          }
+        };
+      }
+
+      // Application State
+      let projects = [];
+      let currentProjectId = null;
+      let selectedNodeId = null;
+      let undoStack = [];
+      let redoStack = [];
+      let saveTimer = null;
+
+      // Viewport transform
+      let view = { x: window.innerWidth / 2, y: window.innerHeight / 2, scale: 1 };
+      let isPanning = false;
+      let panStart = { x: 0, y: 0, vx: 0, vy: 0 };
+      let activePointers = new Map();
+      let pinchStartDist = 0;
+      let pinchStartScale = 1;
+
+      // Layout cache
+      let layoutMap = new Map(); // id -> { node, parent, x, y, w, h, side }
+
+      // Fullscreen Whiteboard Modal state
+      let modalNodeId = null;
+      let modalTool = 'pen';
+      let modalColor = '#ffffff';
+      let modalWidth = 4;
+      let modalStrokeRedo = [];
+      let modalDrawing = null;
+
+      // DOM References
+      const viewportEl = document.getElementById('viewport');
+      const worldEl = document.getElementById('world');
+      const edgesSvg = document.getElementById('edges-layer');
+      const nodesLayer = document.getElementById('nodes-layer');
+      const sidebarEl = document.getElementById('sidebar');
+      const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+      const projectListEl = document.getElementById('project-list');
+      const sidebarSearchEl = document.getElementById('sidebar-search');
+      const currentTitleInput = document.getElementById('current-project-title');
+      const saveStatusText = document.getElementById('save-status-text');
+      const zoomResetBtn = document.getElementById('btn-zoom-reset');
+      const toastEl = document.getElementById('toast');
+
+      // Toast helper
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0', 'translate-y-2');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('opacity-0', 'translate-y-2');
+        }, 2200);
+      }
+
+      // Custom Confirm Modal
+      function showConfirm(title, message, onConfirm) {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const okBtn = document.getElementById('confirm-ok');
+        const cancelBtn = document.getElementById('confirm-cancel');
+        const cleanup = () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+        };
+        cancelBtn.onclick = cleanup;
+        okBtn.onclick = () => { cleanup(); onConfirm(); };
+      }
+
+      // Custom Rename Modal
+      function showRenameModal(initialVal, onSave) {
+        const modal = document.getElementById('rename-modal');
+        const input = document.getElementById('rename-input');
+        input.value = initialVal;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => { input.focus(); input.select(); }, 30);
+
+        const okBtn = document.getElementById('rename-ok');
+        const cancelBtn = document.getElementById('rename-cancel');
+        const cleanup = () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+          input.onkeydown = null;
+        };
+        const submit = () => {
+          const val = input.value.trim();
+          if (val) onSave(val);
+          cleanup();
+        };
+        cancelBtn.onclick = cleanup;
+        okBtn.onclick = submit;
+        input.onkeydown = (e) => {
+          if (e.key === 'Enter') submit();
+          if (e.key === 'Escape') cleanup();
+        };
+      }
+
+      // Persistence
+      function loadProjects() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              projects = parsed;
+              currentProjectId = projects[0].id;
+              return;
+            }
+          }
+        } catch (err) {
+          console.error('Failed to load projects:', err);
+        }
+        projects = [createSqlStarterProject(), createBlankStarterProject()];
+        currentProjectId = projects[0].id;
+        persistNow(false);
+      }
+
+      function getCurrentProject() {
+        return projects.find(p => p.id === currentProjectId) || projects[0];
+      }
+
+      function markSaving() {
+        saveStatusText.textContent = 'กำลังบันทึก...';
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => persistNow(false), 320);
+      }
+
+      function persistNow(notify = false) {
+        const proj = getCurrentProject();
+        if (proj) proj.updatedAt = Date.now();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+          saveStatusText.textContent = 'บันทึกแล้ว ✓';
+          renderSidebarList();
+          if (notify) showToast('บันทึกโปรเจกต์เรียบร้อยแล้ว ✓');
+        } catch (err) {
+          saveStatusText.textContent = 'พื้นที่เต็ม!';
+          showToast('ไม่สามารถบันทึกได้ (พื้นที่เก็บข้อมูลเต็ม)');
+        }
+      }
+
+      // Undo / Redo snapshots
+      function pushUndo() {
+        const proj = getCurrentProject();
+        if (!proj) return;
+        undoStack.push(JSON.stringify(proj.root));
+        if (undoStack.length > 40) undoStack.shift();
+        redoStack = [];
+        updateUndoButtons();
+      }
+
+      function updateUndoButtons() {
+        document.getElementById('btn-undo').disabled = undoStack.length === 0;
+        document.getElementById('btn-redo').disabled = redoStack.length === 0;
+      }
+
+      function doUndo() {
+        if (undoStack.length === 0) return;
+        const proj = getCurrentProject();
+        redoStack.push(JSON.stringify(proj.root));
+        proj.root = JSON.parse(undoStack.pop());
+        updateUndoButtons();
+        renderAll();
+        markSaving();
+      }
+
+      function doRedo() {
+        if (redoStack.length === 0) return;
+        const proj = getCurrentProject();
+        undoStack.push(JSON.stringify(proj.root));
+        proj.root = JSON.parse(redoStack.pop());
+        updateUndoButtons();
+        renderAll();
+        markSaving();
+      }
+
+      // Tree helpers
+      function findNode(root, id, parent = null) {
+        if (root.id === id) return { node: root, parent };
+        for (const child of (root.children || [])) {
+          const found = findNode(child, id, root);
+          if (found) return found;
+        }
+        return null;
+      }
+
+      function countStats(node) {
+        let nodes = 1;
+        let wbs = node.type === 'whiteboard' ? 1 : 0;
+        for (const c of (node.children || [])) {
+          const s = countStats(c);
+          nodes += s.nodes;
+          wbs += s.wbs;
+        }
+        return { nodes, wbs };
+      }
+
+      function formatRelativeTime(ts) {
+        const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+        if (diff < 60) return 'เมื่อสักครู่';
+        if (diff < 3600) return `${Math.floor(diff / 60)} นาทีที่แล้ว`;
+        if (diff < 86400) return `${Math.floor(diff / 3600)} ชม. ที่แล้ว`;
+        return new Date(ts).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+      }
+
+      // Sidebar Rendering & Actions
+      function toggleSidebar(force) {
+        const isOpen = typeof force === 'boolean' ? force : !sidebarEl.classList.contains('open');
+        sidebarEl.classList.toggle('open', isOpen);
+        sidebarBackdrop.classList.toggle('open', isOpen);
+      }
+
+      function renderSidebarList() {
+        const query = sidebarSearchEl.value.trim().toLowerCase();
+        const sorted = [...projects].sort((a, b) => b.updatedAt - a.updatedAt);
+        const filtered = query ? sorted.filter(p => p.title.toLowerCase().includes(query)) : sorted;
+
+        projectListEl.innerHTML = '';
+        if (filtered.length === 0) {
+          projectListEl.innerHTML = `<div class="text-center text-xs text-gray-500 py-8">ไม่พบโปรเจกต์ที่ค้นหา</div>`;
+          return;
+        }
+
+        for (const proj of filtered) {
+          const isActive = proj.id === currentProjectId;
+          const stats = countStats(proj.root);
+          const item = document.createElement('div');
+          item.className = `project-item group relative flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition ${
+            isActive ? 'active bg-sky-500/15 border border-sky-400/25 text-white' : 'text-gray-300 hover:bg-white/5 border border-transparent'
+          }`;
+
+          item.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-semibold truncate ${isActive ? 'text-sky-200' : 'text-gray-200'}">${escapeHtml(proj.title)}</div>
+              <div class="flex items-center gap-2 mt-0.5 text-[10px] text-gray-400">
+                <span>${formatRelativeTime(proj.updatedAt)}</span>
+                <span>•</span>
+                <span>${stats.nodes} โหนด${stats.wbs > 0 ? ` · ${stats.wbs} บอร์ด` : ''}</span>
+              </div>
+            </div>
+            <div class="project-actions flex items-center gap-0.5 shrink-0">
+              <button data-act="rename" title="เปลี่ยนชื่อ" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10">✎</button>
+              <button data-act="dup" title="ทำสำเนา" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10">❐</button>
+              <button data-act="del" title="ลบโปรเจกต์" class="p-1.5 rounded-lg text-gray-400 hover:text-rose-400 hover:bg-rose-500/15">🗑</button>
+            </div>
+          `;
+
+          item.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-act]');
+            if (btn) {
+              e.stopPropagation();
+              const act = btn.dataset.act;
+              if (act === 'rename') {
+                showRenameModal(proj.title, (newName) => {
+                  proj.title = newName;
+                  if (proj.id === currentProjectId) currentTitleInput.value = newName;
+                  persistNow(true);
+                });
+              } else if (act === 'dup') {
+                const copy = JSON.parse(JSON.stringify(proj));
+                copy.id = uid();
+                copy.title = proj.title + ' (สำเนา)';
+                copy.updatedAt = Date.now();
+                projects.unshift(copy);
+                switchProject(copy.id);
+                persistNow(true);
+              } else if (act === 'del') {
+                if (projects.length <= 1) {
+                  showToast('ต้องมีโปรเจกต์เหลือไว้อย่างน้อย 1 รายการ');
+                  return;
+                }
+                showConfirm('ลบโปรเจกต์', `ต้องการลบ "${proj.title}" ออกจากเครื่องใช่หรือไม่?`, () => {
+                  projects = projects.filter(p => p.id !== proj.id);
+                  if (currentProjectId === proj.id) {
+                    switchProject(projects[0].id);
+                  }
+                  persistNow(false);
+                  showToast('ลบโปรเจกต์แล้ว');
+                });
+              }
+              return;
+            }
+            switchProject(proj.id);
+            if (window.innerWidth < 1024) toggleSidebar(false);
+          });
+
+          projectListEl.appendChild(item);
+        }
+      }
+
+      function switchProject(id) {
+        currentProjectId = id;
+        const proj = getCurrentProject();
+        selectedNodeId = proj.root.id;
+        undoStack = [];
+        redoStack = [];
+        updateUndoButtons();
+        currentTitleInput.value = proj.title;
+        renderSidebarList();
+        renderAll();
+        fitToScreen();
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+      }
+
+      // Measure node dimensions for dynamic non-overlapping auto-layout
+      function measureNodeSize(node, isRoot) {
+        if (node.type === 'whiteboard') {
+          return { w: node.width || 280, h: node.height || 185 };
+        }
+        const textLen = (node.text || '').length;
+        const charW = isRoot ? 11.5 : 8.5;
+        const w = Math.max(isRoot ? 150 : 96, Math.min(300, textLen * charW + (isRoot ? 56 : 36)));
+        const h = isRoot ? 56 : 38;
+        return { w, h };
+      }
+
+      // Compute layout positions
+      function computeLayout() {
+        layoutMap.clear();
+        const proj = getCurrentProject();
+        if (!proj) return;
+        const root = proj.root;
+        const rootSize = measureNodeSize(root, true);
+        layoutMap.set(root.id, { node: root, parent: null, x: 0, y: 0, w: rootSize.w, h: rootSize.h, side: 'root' });
+
+        if (root.collapsed || !root.children || root.children.length === 0) return;
+
+        const leftChildren = [];
+        const rightChildren = [];
+        root.children.forEach((c, idx) => {
+          const side = c.side || (idx % 2 === 0 ? 'left' : 'right');
+          c.side = side;
+          if (side === 'left') leftChildren.push(c);
+          else rightChildren.push(c);
+        });
+
+        const V_GAP = 22;
+        const H_GAP = 76;
+
+        function calcSubtreeHeight(node) {
+          const sz = measureNodeSize(node, false);
+          if (node.collapsed || !node.children || node.children.length === 0) {
+            return sz.h;
+          }
+          let sum = 0;
+          node.children.forEach((ch, i) => {
+            sum += calcSubtreeHeight(ch);
+            if (i > 0) sum += V_GAP;
+          });
+          return Math.max(sz.h, sum);
+        }
+
+        function layoutBranch(node, parent, side, parentEdgeX, centerY) {
+          const sz = measureNodeSize(node, false);
+          const x = side === 'right' ? parentEdgeX + H_GAP + sz.w / 2 : parentEdgeX - H_GAP - sz.w / 2;
+          layoutMap.set(node.id, { node, parent, x, y: centerY, w: sz.w, h: sz.h, side });
+
+          if (node.collapsed || !node.children || node.children.length === 0) return;
+
+          const childHeights = node.children.map(ch => calcSubtreeHeight(ch));
+          const totalH = childHeights.reduce((a, b) => a + b, 0) + V_GAP * (node.children.length - 1);
+          let curY = centerY - totalH / 2;
+          const nextEdgeX = side === 'right' ? x + sz.w / 2 : x - sz.w / 2;
+
+          node.children.forEach((ch, idx) => {
+            const chH = childHeights[idx];
+            layoutBranch(ch, node, side, nextEdgeX, curY + chH / 2);
+            curY += chH + V_GAP;
+          });
+        }
+
+        // Layout Left side
+        if (leftChildren.length > 0) {
+          const heights = leftChildren.map(c => calcSubtreeHeight(c));
+          const totalH = heights.reduce((a, b) => a + b, 0) + V_GAP * (leftChildren.length - 1);
+          let curY = -totalH / 2;
+          leftChildren.forEach((c, i) => {
+            layoutBranch(c, root, 'left', -rootSize.w / 2, curY + heights[i] / 2);
+            curY += heights[i] + V_GAP;
+          });
+        }
+
+        // Layout Right side
+        if (rightChildren.length > 0) {
+          const heights = rightChildren.map(c => calcSubtreeHeight(c));
+          const totalH = heights.reduce((a, b) => a + b, 0) + V_GAP * (rightChildren.length - 1);
+          let curY = -totalH / 2;
+          rightChildren.forEach((c, i) => {
+            layoutBranch(c, root, 'right', rootSize.w / 2, curY + heights[i] / 2);
+            curY += heights[i] + V_GAP;
+          });
+        }
+      }
+
+      // Render SVG Strokes for a whiteboard
+      function buildStrokeSvgMarkup(strokes) {
+        if (!strokes || strokes.length === 0) return '';
+        return strokes.map(s => {
+          const opacity = s.tool === 'highlighter' ? 0.35 : 1;
+          const width = s.tool === 'highlighter' ? s.width * 3 : s.width;
+          if (s.tool === 'pen' || s.tool === 'highlighter') {
+            if (!s.points || s.points.length === 0) return '';
+            if (s.points.length === 1) {
+              return `<circle cx="${s.points[0].x}" cy="${s.points[0].y}" r="${width / 2}" fill="${s.color}" opacity="${opacity}" />`;
+            }
+            const d = s.points.map((p, i) => (i === 0 ? `M ${p.x.toFixed(1)} ${p.y.toFixed(1)}` : `L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)).join(' ');
+            return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" opacity="${opacity}" />`;
+          }
+          if (s.points.length < 2) return '';
+          const p0 = s.points[0], p1 = s.points[s.points.length - 1];
+          if (s.tool === 'line') {
+            return `<line x1="${p0.x}" y1="${p0.y}" x2="${p1.x}" y2="${p1.y}" stroke="${s.color}" stroke-width="${width}" stroke-linecap="round" />`;
+          }
+          if (s.tool === 'arrow') {
+            const angle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+            const head = Math.max(14, width * 3.5);
+            const ax1 = p1.x - head * Math.cos(angle - Math.PI / 6);
+            const ay1 = p1.y - head * Math.sin(angle - Math.PI / 6);
+            const ax2 = p1.x - head * Math.cos(angle + Math.PI / 6);
+            const ay2 = p1.y - head * Math.sin(angle + Math.PI / 6);
+            return `<g stroke="${s.color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <line x1="${p0.x}" y1="${p0.y}" x2="${p1.x}" y2="${p1.y}" />
+              <polyline points="${ax1.toFixed(1)},${ay1.toFixed(1)} ${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${ax2.toFixed(1)},${ay2.toFixed(1)}" />
+            </g>`;
+          }
+          if (s.tool === 'rect') {
+            const x = Math.min(p0.x, p1.x), y = Math.min(p0.y, p1.y);
+            const w = Math.abs(p1.x - p0.x), h = Math.abs(p1.y - p0.y);
+            return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="none" stroke="${s.color}" stroke-width="${width}" />`;
+          }
+          if (s.tool === 'circle') {
+            const cx = (p0.x + p1.x) / 2, cy = (p0.y + p1.y) / 2;
+            const rx = Math.abs(p1.x - p0.x) / 2, ry = Math.abs(p1.y - p0.y) / 2;
+            return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${s.color}" stroke-width="${width}" />`;
+          }
+          return '';
+        }).join('');
+      }
+
+      // Main Render
+      function renderAll() {
+        computeLayout();
+        edgesSvg.innerHTML = '';
+        nodesLayer.innerHTML = '';
+
+        // 1. Render Bezier Curves
+        for (const info of layoutMap.values()) {
+          if (!info.parent) continue;
+          const pInfo = layoutMap.get(info.parent.id);
+          if (!pInfo) continue;
+
+          const startX = info.side === 'right' ? pInfo.x + pInfo.w / 2 : pInfo.x - pInfo.w / 2;
+          const startY = pInfo.y;
+          const endX = info.side === 'right' ? info.x - info.w / 2 : info.x + info.w / 2;
+          const endY = info.y;
+          const dx = Math.abs(endX - startX) * 0.55;
+          const c1x = info.side === 'right' ? startX + dx : startX - dx;
+          const c2x = info.side === 'right' ? endX - dx : endX + dx;
+
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', `M ${startX} ${startY} C ${c1x} ${startY}, ${c2x} ${endY}, ${endX} ${endY}`);
+          path.setAttribute('stroke', info.node.color || '#38bdf8');
+          path.setAttribute('stroke-width', pInfo.side === 'root' ? '3.5' : '2.4');
+          path.setAttribute('class', 'mm-edge');
+          edgesSvg.appendChild(path);
+        }
+
+        // 2. Render Nodes & Whiteboard Cards
+        for (const info of layoutMap.values()) {
+          if (info.node.type === 'whiteboard') {
+            nodesLayer.appendChild(createWhiteboardCardEl(info));
+          } else {
+            nodesLayer.appendChild(createTextNodeEl(info));
+          }
+        }
+      }
+
+      function createToggleBtn(info) {
+        const node = info.node;
+        if (!node.children || node.children.length === 0 || info.side === 'root') return null;
+        const btn = document.createElement('button');
+        btn.className = `mm-toggle-btn side-${info.side}`;
+        btn.style.border = `2px solid ${node.color || '#38bdf8'}`;
+        btn.style.boxShadow = `0 0 10px ${node.color || '#38bdf8'}66`;
+        btn.title = node.collapsed ? 'คลิกเพื่อขยายกิ่งย่อย' : 'คลิกเพื่อพับเก็บกิ่งย่อย';
+        if (node.collapsed) {
+          btn.textContent = node.children.length;
+        } else {
+          btn.innerHTML = `<span class="mm-toggle-dot" style="background:${node.color || '#38bdf8'}"></span>`;
+        }
+        btn.addEventListener('pointerdown', e => e.stopPropagation());
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          pushUndo();
+          node.collapsed = !node.collapsed;
+          renderAll();
+          markSaving();
+        });
+        return btn;
+      }
+
+      function createTextNodeEl(info) {
+        const { node, x, y, side } = info;
+        const el = document.createElement('div');
+        el.className = `mm-node ${side === 'root' ? 'root-node' : 'branch-node'} ${selectedNodeId === node.id ? 'selected' : ''}`;
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        if (side !== 'root') {
+          el.style.borderLeft = `3.5px solid ${node.color || '#38bdf8'}`;
+        }
+
+        const textSpan = document.createElement('div');
+        textSpan.className = 'mm-node-text';
+        textSpan.textContent = node.text;
+        el.appendChild(textSpan);
+
+        const toggleBtn = createToggleBtn(info);
+        if (toggleBtn) el.appendChild(toggleBtn);
+
+        el.addEventListener('pointerdown', (e) => e.stopPropagation());
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectedNodeId = node.id;
+          renderAll();
+        });
+
+        el.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          startInlineEdit(el, textSpan, node);
+        });
+
+        return el;
+      }
+
+      function startInlineEdit(el, textSpan, node) {
+        el.classList.add('editing');
+        textSpan.contentEditable = 'true';
+        textSpan.focus();
+        const range = document.createRange();
+        range.selectNodeContents(textSpan);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+
+        const finish = () => {
+          el.classList.remove('editing');
+          textSpan.contentEditable = 'false';
+          const newText = textSpan.textContent.trim() || 'หัวข้อใหม่';
+          if (newText !== node.text) {
+            pushUndo();
+            node.text = newText;
+            markSaving();
+          }
+          renderAll();
+        };
+
+        textSpan.onblur = finish;
+        textSpan.onkeydown = (e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            textSpan.blur();
+          } else if (e.key === 'Escape') {
+            textSpan.textContent = node.text;
+            textSpan.blur();
+          }
+        };
+      }
+
+      function createWhiteboardCardEl(info) {
+        const { node, x, y, w, h } = info;
+        const card = document.createElement('div');
+        card.className = `wb-card ${selectedNodeId === node.id ? 'selected' : ''}`;
+        card.style.left = `${x}px`;
+        card.style.top = `${y}px`;
+        card.style.width = `${w}px`;
+        card.style.height = `${h}px`;
+        card.style.borderTop = `3px solid ${node.color || '#a855f7'}`;
+
+        // Local mini-tool state for quick inline drawing
+        let cardTool = 'pen';
+        let cardColor = node.bg === 'light' ? '#1e293b' : '#ffffff';
+
+        // Header bar
+        const header = document.createElement('div');
+        header.className = 'wb-header';
+        header.innerHTML = `
+          <input type="text" class="wb-title-input bg-transparent text-xs font-semibold text-gray-200 focus:outline-none focus:bg-white/10 rounded px-1.5 py-0.5 min-w-0 flex-1 truncate" value="${escapeHtml(node.text)}" />
+          <div class="flex items-center gap-1 shrink-0">
+            <button data-act="color" title="เปลี่ยนสีปากกา" class="w-4 h-4 rounded-full border border-white/40 transition" style="background:${cardColor}"></button>
+            <button data-act="eraser" title="ยางลบ" class="p-1 rounded text-[11px] text-gray-400 hover:text-white hover:bg-white/10">⌫</button>
+            <button data-act="clear" title="ล้างกระดาน" class="p-1 rounded text-[11px] text-rose-400 hover:bg-rose-500/15">✕</button>
+            <button data-act="expand" title="ขยายเต็มจอ (⤢)" class="p-1 rounded text-xs text-sky-300 hover:bg-sky-500/20 font-bold">⤢</button>
+          </div>
+        `;
+
+        const titleInput = header.querySelector('.wb-title-input');
+        titleInput.addEventListener('pointerdown', e => e.stopPropagation());
+        titleInput.addEventListener('change', () => {
+          pushUndo();
+          node.text = titleInput.value.trim() || 'ไวท์บอร์ด';
+          markSaving();
+        });
+
+        const colorBtn = header.querySelector('[data-act="color"]');
+        const eraserBtn = header.querySelector('[data-act="eraser"]');
+        let colorIdx = 0;
+
+        header.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          if (selectedNodeId !== node.id) {
+            selectedNodeId = node.id;
+            renderAll();
+          }
+        });
+
+        colorBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cardTool = 'pen';
+          eraserBtn.classList.remove('bg-sky-500/25', 'text-sky-300');
+          colorIdx = (colorIdx + 1) % DRAW_COLORS.length;
+          cardColor = DRAW_COLORS[colorIdx];
+          colorBtn.style.background = cardColor;
+        });
+
+        eraserBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cardTool = cardTool === 'eraser' ? 'pen' : 'eraser';
+          eraserBtn.classList.toggle('bg-sky-500/25', cardTool === 'eraser');
+          eraserBtn.classList.toggle('text-sky-300', cardTool === 'eraser');
+        });
+
+        header.querySelector('[data-act="clear"]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!node.strokes || node.strokes.length === 0) return;
+          pushUndo();
+          node.strokes = [];
+          renderAll();
+          markSaving();
+        });
+
+        header.querySelector('[data-act="expand"]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openFullscreenWhiteboard(node.id);
+        });
+
+        card.appendChild(header);
+
+        // Drawing Area
+        const wrap = document.createElement('div');
+        wrap.className = `wb-canvas-wrap wb-bg-${node.bg || 'dark'}`;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', `0 0 ${WB_LOGICAL_W} ${WB_LOGICAL_H}`);
+        svg.setAttribute('preserveAspectRatio', 'none');
+        svg.setAttribute('class', 'w-full h-full block');
+        svg.innerHTML = buildStrokeSvgMarkup(node.strokes);
+        wrap.appendChild(svg);
+
+        // Inline Pointer Drawing (prevents canvas pan)
+        let activeStroke = null;
+        wrap.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          wrap.setPointerCapture(e.pointerId);
+          selectedNodeId = node.id;
+
+          const rect = wrap.getBoundingClientRect();
+          const lx = ((e.clientX - rect.left) / rect.width) * WB_LOGICAL_W;
+          const ly = ((e.clientY - rect.top) / rect.height) * WB_LOGICAL_H;
+
+          if (cardTool === 'eraser') {
+            eraseNear(node, lx, ly, svg);
+            activeStroke = { erasing: true };
+            return;
+          }
+
+          pushUndo();
+          if (!node.strokes) node.strokes = [];
+          activeStroke = { id: uid(), tool: 'pen', color: cardColor, width: 5, points: [{ x: lx, y: ly }] };
+          node.strokes.push(activeStroke);
+          svg.innerHTML = buildStrokeSvgMarkup(node.strokes);
+        });
+
+        wrap.addEventListener('pointermove', (e) => {
+          if (!activeStroke) return;
+          e.stopPropagation();
+          const rect = wrap.getBoundingClientRect();
+          const lx = ((e.clientX - rect.left) / rect.width) * WB_LOGICAL_W;
+          const ly = ((e.clientY - rect.top) / rect.height) * WB_LOGICAL_H;
+
+          if (activeStroke.erasing) {
+            eraseNear(node, lx, ly, svg);
+            return;
+          }
+
+          activeStroke.points.push({ x: lx, y: ly });
+          svg.innerHTML = buildStrokeSvgMarkup(node.strokes);
+        });
+
+        const endInlineDraw = (e) => {
+          if (!activeStroke) return;
+          e.stopPropagation();
+          activeStroke = null;
+          markSaving();
+        };
+        wrap.addEventListener('pointerup', endInlineDraw);
+        wrap.addEventListener('pointercancel', endInlineDraw);
+
+        card.appendChild(wrap);
+
+        // Resize Handle (bottom-right)
+        const resizer = document.createElement('div');
+        resizer.className = 'wb-resize-handle';
+        resizer.title = 'ลากเพื่อปรับขนาดไวท์บอร์ด';
+        resizer.innerHTML = `<svg class="w-3 h-3" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11 5L5 11M11 9L9 11"/></svg>`;
+        resizer.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          resizer.setPointerCapture(e.pointerId);
+          const startX = e.clientX, startY = e.clientY;
+          const startW = node.width || 280, startH = node.height || 185;
+          pushUndo();
+
+          const onMove = (ev) => {
+            const dx = (ev.clientX - startX) / view.scale;
+            const dy = (ev.clientY - startY) / view.scale;
+            node.width = Math.max(200, Math.min(640, Math.round(startW + dx)));
+            node.height = Math.max(140, Math.min(480, Math.round(startH + dy)));
+            renderAll();
+          };
+          const onUp = () => {
+            resizer.removeEventListener('pointermove', onMove);
+            resizer.removeEventListener('pointerup', onUp);
+            markSaving();
+          };
+          resizer.addEventListener('pointermove', onMove);
+          resizer.addEventListener('pointerup', onUp);
+        });
+        card.appendChild(resizer);
+
+        const toggleBtn = createToggleBtn(info);
+        if (toggleBtn) card.appendChild(toggleBtn);
+
+        return card;
+      }
+
+      function eraseNear(node, lx, ly, svgEl) {
+        if (!node.strokes || node.strokes.length === 0) return;
+        const threshold = 26;
+        const before = node.strokes.length;
+        node.strokes = node.strokes.filter(s =>
+          !s.points.some(p => Math.hypot(p.x - lx, p.y - ly) < threshold)
+        );
+        if (node.strokes.length !== before) {
+          svgEl.innerHTML = buildStrokeSvgMarkup(node.strokes);
+          markSaving();
+        }
+      }
+
+      // Fullscreen Whiteboard Modal Logic
+      const wbModal = document.getElementById('wb-modal');
+      const wbModalTitle = document.getElementById('wb-modal-title');
+      const wbModalStage = document.getElementById('wb-modal-stage');
+      const wbModalSvg = document.getElementById('wb-modal-svg');
+      const wbModalBgBtn = document.getElementById('wb-modal-bg-btn');
+
+      function openFullscreenWhiteboard(nodeId) {
+        const found = findNode(getCurrentProject().root, nodeId);
+        if (!found) return;
+        modalNodeId = nodeId;
+        modalStrokeRedo = [];
+        const node = found.node;
+        wbModalTitle.value = node.text || 'ไวท์บอร์ด';
+        updateModalBgUI(node.bg || 'dark');
+        wbModalSvg.innerHTML = buildStrokeSvgMarkup(node.strokes);
+        wbModal.classList.remove('hidden');
+        wbModal.classList.add('flex');
+      }
+
+      function updateModalBgUI(bg) {
+        wbModalStage.classList.remove('wb-bg-dark', 'wb-bg-light', 'wb-bg-dots');
+        wbModalStage.classList.add(`wb-bg-${bg}`);
+        const labels = { dark: 'มืด', light: 'สว่าง', dots: 'ตารางจุด' };
+        wbModalBgBtn.textContent = `พื้นหลัง: ${labels[bg] || 'มืด'}`;
+      }
+
+      wbModalTitle.addEventListener('change', () => {
+        const found = findNode(getCurrentProject().root, modalNodeId);
+        if (found) {
+          found.node.text = wbModalTitle.value.trim() || 'ไวท์บอร์ด';
+          markSaving();
+        }
+      });
+
+      document.querySelectorAll('.wb-tool-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          modalTool = btn.dataset.wbTool;
+          document.querySelectorAll('.wb-tool-btn').forEach(b => {
+            b.className = 'wb-tool-btn p-2 rounded-xl text-gray-300 hover:bg-white/10 border border-transparent transition';
+          });
+          btn.className = 'wb-tool-btn p-2 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-400/30 transition';
+        });
+      });
+
+      // Modal color swatches
+      const wbModalColorsEl = document.getElementById('wb-modal-colors');
+      DRAW_COLORS.forEach(c => {
+        const b = document.createElement('button');
+        b.className = 'w-5 h-5 rounded-full border-2 border-white/25 hover:scale-110 transition';
+        b.style.background = c;
+        b.addEventListener('click', () => {
+          modalColor = c;
+          if (modalTool === 'eraser') document.querySelector('[data-wb-tool="pen"]').click();
+        });
+        wbModalColorsEl.appendChild(b);
+      });
+
+      document.getElementById('wb-modal-width').addEventListener('input', (e) => {
+        modalWidth = Number(e.target.value);
+      });
+
+      wbModalBgBtn.addEventListener('click', () => {
+        const found = findNode(getCurrentProject().root, modalNodeId);
+        if (!found) return;
+        const order = ['dark', 'light', 'dots'];
+        const next = order[(order.indexOf(found.node.bg || 'dark') + 1) % order.length];
+        found.node.bg = next;
+        updateModalBgUI(next);
+        markSaving();
+      });
+
+      document.getElementById('wb-modal-undo').addEventListener('click', () => {
+        const found = findNode(getCurrentProject().root, modalNodeId);
+        if (!found || !found.node.strokes || found.node.strokes.length === 0) return;
+        modalStrokeRedo.push(found.node.strokes.pop());
+        wbModalSvg.innerHTML = buildStrokeSvgMarkup(found.node.strokes);
+        markSaving();
+      });
+
+      document.getElementById('wb-modal-redo').addEventListener('click', () => {
+        const found = findNode(getCurrentProject().root, modalNodeId);
+        if (!found || modalStrokeRedo.length === 0) return;
+        found.node.strokes.push(modalStrokeRedo.pop());
+        wbModalSvg.innerHTML = buildStrokeSvgMarkup(found.node.strokes);
+        markSaving();
+      });
+
+      document.getElementById('wb-modal-clear').addEventListener('click', () => {
+        const found = findNode(getCurrentProject().root, modalNodeId);
+        if (!found) return;
+        found.node.strokes = [];
+        modalStrokeRedo = [];
+        wbModalSvg.innerHTML = '';
+        markSaving();
+      });
+
+      document.getElementById('wb-modal-close').addEventListener('click', () => {
+        wbModal.classList.add('hidden');
+        wbModal.classList.remove('flex');
+        modalNodeId = null;
+        renderAll();
+      });
+
+      // Fullscreen drawing pointer events
+      wbModalStage.addEventListener('pointerdown', (e) => {
+        const found = findNode(getCurrentProject().root, modalNodeId);
+        if (!found) return;
+        wbModalStage.setPointerCapture(e.pointerId);
+        const rect = wbModalStage.getBoundingClientRect();
+        const lx = ((e.clientX - rect.left) / rect.width) * WB_LOGICAL_W;
+        const ly = ((e.clientY - rect.top) / rect.height) * WB_LOGICAL_H;
+
+        if (modalTool === 'eraser') {
+          eraseNear(found.node, lx, ly, wbModalSvg);
+          modalDrawing = { erasing: true };
+          return;
+        }
+
+        if (!found.node.strokes) found.node.strokes = [];
+        modalStrokeRedo = [];
+        modalDrawing = { id: uid(), tool: modalTool, color: modalColor, width: modalWidth, points: [{ x: lx, y: ly }] };
+        found.node.strokes.push(modalDrawing);
+        wbModalSvg.innerHTML = buildStrokeSvgMarkup(found.node.strokes);
+      });
+
+      wbModalStage.addEventListener('pointermove', (e) => {
+        if (!modalDrawing) return;
+        const found = findNode(getCurrentProject().root, modalNodeId);
+        if (!found) return;
+        const rect = wbModalStage.getBoundingClientRect();
+        const lx = ((e.clientX - rect.left) / rect.width) * WB_LOGICAL_W;
+        const ly = ((e.clientY - rect.top) / rect.height) * WB_LOGICAL_H;
+
+        if (modalDrawing.erasing) {
+          eraseNear(found.node, lx, ly, wbModalSvg);
+          return;
+        }
+
+        if (modalDrawing.tool === 'pen' || modalDrawing.tool === 'highlighter') {
+          modalDrawing.points.push({ x: lx, y: ly });
+        } else {
+          modalDrawing.points[1] = { x: lx, y: ly };
+        }
+        wbModalSvg.innerHTML = buildStrokeSvgMarkup(found.node.strokes);
+      });
+
+      const endModalDraw = () => {
+        if (!modalDrawing) return;
+        modalDrawing = null;
+        markSaving();
+      };
+      wbModalStage.addEventListener('pointerup', endModalDraw);
+      wbModalStage.addEventListener('pointercancel', endModalDraw);
+
+      // Node Operations
+      function addChildNode(type = 'text') {
+        const proj = getCurrentProject();
+        const target = findNode(proj.root, selectedNodeId)?.node || proj.root;
+        pushUndo();
+        target.collapsed = false;
+        if (!target.children) target.children = [];
+
+        const isRoot = target.id === proj.root.id;
+        const color = isRoot ? BRANCH_COLORS[target.children.length % BRANCH_COLORS.length] : target.color;
+        const newNode = type === 'whiteboard'
+          ? {
+              id: uid(), type: 'whiteboard', text: 'ไวท์บอร์ดใหม่', color,
+              width: 280, height: 185, bg: 'dark', collapsed: false, strokes: [], children: []
+            }
+          : {
+              id: uid(), type: 'text', text: 'หัวข้อย่อยใหม่', color, collapsed: false, children: []
+            };
+
+        if (isRoot) {
+          const leftCnt = target.children.filter(c => c.side === 'left').length;
+          const rightCnt = target.children.filter(c => c.side === 'right').length;
+          newNode.side = rightCnt <= leftCnt ? 'right' : 'left';
+        }
+
+        target.children.push(newNode);
+        selectedNodeId = newNode.id;
+        renderAll();
+        markSaving();
+      }
+
+      function addSiblingNode() {
+        const proj = getCurrentProject();
+        const found = findNode(proj.root, selectedNodeId);
+        if (!found || !found.parent) {
+          addChildNode('text');
+          return;
+        }
+        pushUndo();
+        const parent = found.parent;
+        const isRoot = parent.id === proj.root.id;
+        const color = isRoot ? BRANCH_COLORS[parent.children.length % BRANCH_COLORS.length] : parent.color;
+        const sibling = { id: uid(), type: 'text', text: 'หัวข้อใหม่', color, collapsed: false, children: [] };
+        if (isRoot) sibling.side = found.node.side || 'right';
+
+        const idx = parent.children.findIndex(c => c.id === found.node.id);
+        parent.children.splice(idx + 1, 0, sibling);
+        selectedNodeId = sibling.id;
+        renderAll();
+        markSaving();
+      }
+
+      function deleteSelectedNode() {
+        const proj = getCurrentProject();
+        const found = findNode(proj.root, selectedNodeId);
+        if (!found || !found.parent) {
+          showToast('ไม่สามารถลบโหนดหลักตรงกลางได้');
+          return;
+        }
+        pushUndo();
+        found.parent.children = found.parent.children.filter(c => c.id !== found.node.id);
+        selectedNodeId = found.parent.id;
+        renderAll();
+        markSaving();
+      }
+
+      // Viewport Pan & Zoom
+      function applyViewTransform() {
+        worldEl.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+        viewportEl.style.backgroundPosition = `${view.x}px ${view.y}px`;
+        viewportEl.style.backgroundSize = `${36 * view.scale}px ${36 * view.scale}px`;
+        zoomResetBtn.textContent = `${Math.round(view.scale * 100)}%`;
+      }
+
+      function fitToScreen() {
+        if (layoutMap.size === 0) return;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const info of layoutMap.values()) {
+          minX = Math.min(minX, info.x - info.w / 2);
+          maxX = Math.max(maxX, info.x + info.w / 2);
+          minY = Math.min(minY, info.y - info.h / 2);
+          maxY = Math.max(maxY, info.y + info.h / 2);
+        }
+        const contentW = Math.max(200, maxX - minX + 120);
+        const contentH = Math.max(200, maxY - minY + 180);
+        const scale = Math.max(0.35, Math.min(1.15, Math.min(window.innerWidth / contentW, window.innerHeight / contentH)));
+        view.scale = scale;
+        view.x = window.innerWidth / 2 - ((minX + maxX) / 2) * scale;
+        view.y = window.innerHeight / 2 - ((minY + maxY) / 2) * scale + 24;
+        applyViewTransform();
+      }
+
+      viewportEl.addEventListener('pointerdown', (e) => {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          pinchStartScale = view.scale;
+          isPanning = false;
+          return;
+        }
+        isPanning = true;
+        viewportEl.classList.add('panning');
+        panStart = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
+      });
+
+      viewportEl.addEventListener('pointermove', (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (pinchStartDist > 0) {
+            const newScale = Math.max(0.25, Math.min(2.5, pinchStartScale * (dist / pinchStartDist)));
+            const cx = (pts[0].x + pts[1].x) / 2;
+            const cy = (pts[0].y + pts[1].y) / 2;
+            view.x = cx - ((cx - view.x) / view.scale) * newScale;
+            view.y = cy - ((cy - view.y) / view.scale) * newScale;
+            view.scale = newScale;
+            applyViewTransform();
+          }
+          return;
+        }
+
+        if (isPanning) {
+          view.x = panStart.vx + (e.clientX - panStart.x);
+          view.y = panStart.vy + (e.clientY - panStart.y);
+          applyViewTransform();
+        }
+      });
+
+      const endPan = (e) => {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size < 2) pinchStartDist = 0;
+        if (activePointers.size === 0) {
+          isPanning = false;
+          viewportEl.classList.remove('panning');
+        }
+      };
+      viewportEl.addEventListener('pointerup', endPan);
+      viewportEl.addEventListener('pointercancel', endPan);
+
+      viewportEl.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.1 : 0.9;
+        const newScale = Math.max(0.25, Math.min(2.5, view.scale * factor));
+        view.x = e.clientX - ((e.clientX - view.x) / view.scale) * newScale;
+        view.y = e.clientY - ((e.clientY - view.y) / view.scale) * newScale;
+        view.scale = newScale;
+        applyViewTransform();
+      }, { passive: false });
+
+      // Export PNG (High-Res including Mind Map + Whiteboard drawings)
+      function exportPNG() {
+        if (layoutMap.size === 0) return;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const info of layoutMap.values()) {
+          minX = Math.min(minX, info.x - info.w / 2);
+          maxX = Math.max(maxX, info.x + info.w / 2);
+          minY = Math.min(minY, info.y - info.h / 2);
+          maxY = Math.max(maxY, info.y + info.h / 2);
+        }
+        const pad = 80;
+        const width = Math.ceil(maxX - minX + pad * 2);
+        const height = Math.ceil(maxY - minY + pad * 2);
+        const dpr = 2;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        // Background
+        ctx.fillStyle = '#13151a';
+        ctx.fillRect(0, 0, width, height);
+        ctx.translate(-minX + pad, -minY + pad);
+
+        // Draw Edges
+        for (const info of layoutMap.values()) {
+          if (!info.parent) continue;
+          const pInfo = layoutMap.get(info.parent.id);
+          if (!pInfo) continue;
+          const startX = info.side === 'right' ? pInfo.x + pInfo.w / 2 : pInfo.x - pInfo.w / 2;
+          const startY = pInfo.y;
+          const endX = info.side === 'right' ? info.x - info.w / 2 : info.x + info.w / 2;
+          const endY = info.y;
+          const dx = Math.abs(endX - startX) * 0.55;
+          const c1x = info.side === 'right' ? startX + dx : startX - dx;
+          const c2x = info.side === 'right' ? endX - dx : endX + dx;
+
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.bezierCurveTo(c1x, startY, c2x, endY, endX, endY);
+          ctx.strokeStyle = info.node.color || '#38bdf8';
+          ctx.lineWidth = pInfo.side === 'root' ? 3.5 : 2.4;
+          ctx.stroke();
+        }
+
+        // Draw Nodes & Whiteboards
+        for (const info of layoutMap.values()) {
+          const { node, x, y, w, h, side } = info;
+          const rx = x - w / 2, ry = y - h / 2;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(rx, ry, w, h, 12);
+          ctx.fillStyle = side === 'root' ? '#232834' : (node.type === 'whiteboard' ? (node.bg === 'light' ? '#f8fafc' : '#161922') : '#1d222c');
+          ctx.fill();
+          ctx.strokeStyle = node.color || 'rgba(255,255,255,0.2)';
+          ctx.lineWidth = side === 'root' ? 2 : 1.5;
+          ctx.stroke();
+
+          if (node.type === 'whiteboard') {
+            // Header
+            ctx.fillStyle = '#1b1f29';
+            ctx.fillRect(rx, ry, w, 34);
+            ctx.fillStyle = '#e5e7eb';
+            ctx.font = '600 12px "Inter", "Noto Sans Thai", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(node.text || 'ไวท์บอร์ด', rx + 10, ry + 17);
+
+            // Strokes mapped to card body
+            const bodyY = ry + 34, bodyH = h - 34;
+            const sx = w / WB_LOGICAL_W, sy = bodyH / WB_LOGICAL_H;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(rx, bodyY, w, bodyH);
+            ctx.clip();
+            for (const s of (node.strokes || [])) {
+              ctx.strokeStyle = s.color;
+              ctx.lineWidth = (s.tool === 'highlighter' ? s.width * 3 : s.width) * Math.min(sx, sy);
+              ctx.lineCap = 'round';
+              ctx.lineJoin = 'round';
+              ctx.globalAlpha = s.tool === 'highlighter' ? 0.35 : 1;
+              if ((s.tool === 'pen' || s.tool === 'highlighter') && s.points.length > 0) {
+                ctx.beginPath();
+                s.points.forEach((p, idx) => {
+                  const px = rx + p.x * sx, py = bodyY + p.y * sy;
+                  if (idx === 0) ctx.moveTo(px, py);
+                  else ctx.lineTo(px, py);
+                });
+                ctx.stroke();
+              } else if (s.points.length >= 2) {
+                const p0 = s.points[0], p1 = s.points[s.points.length - 1];
+                const x0 = rx + p0.x * sx, y0 = bodyY + p0.y * sy;
+                const x1 = rx + p1.x * sx, y1 = bodyY + p1.y * sy;
+                ctx.beginPath();
+                if (s.tool === 'line' || s.tool === 'arrow') {
+                  ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+                } else if (s.tool === 'rect') {
+                  ctx.strokeRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
+                } else if (s.tool === 'circle') {
+                  ctx.ellipse((x0 + x1) / 2, (y0 + y1) / 2, Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, 0, 0, Math.PI * 2);
+                  ctx.stroke();
+                }
+              }
+            }
+            ctx.restore();
+          } else {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = side === 'root' ? '700 18px "Inter", "Noto Sans Thai", sans-serif' : '500 14px "Inter", "Noto Sans Thai", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(node.text, x, y);
+          }
+          ctx.restore();
+        }
+
+        const link = document.createElement('a');
+        link.download = `${getCurrentProject().title || 'mindsketch'}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('ส่งออกรูปภาพ PNG เรียบร้อยแล้ว');
+      }
+
+      // Export / Import JSON
+      function downloadJson(data, filename) {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      // Wire UI Events
+      document.getElementById('btn-hamburger').addEventListener('click', () => toggleSidebar());
+      document.getElementById('btn-close-sidebar').addEventListener('click', () => toggleSidebar(false));
+      sidebarBackdrop.addEventListener('click', () => toggleSidebar(false));
+      sidebarSearchEl.addEventListener('input', renderSidebarList);
+
+      document.getElementById('btn-new-project').addEventListener('click', () => {
+        const proj = createBlankStarterProject(`Mind Map ใหม่ ${projects.length + 1}`);
+        projects.unshift(proj);
+        switchProject(proj.id);
+        persistNow(false);
+        showToast('สร้าง Mind Map ใหม่แล้ว');
+        if (window.innerWidth < 1024) toggleSidebar(false);
+      });
+
+      currentTitleInput.addEventListener('change', () => {
+        const proj = getCurrentProject();
+        proj.title = currentTitleInput.value.trim() || 'ไม่มีชื่อ';
+        currentTitleInput.value = proj.title;
+        persistNow(false);
+      });
+
+      document.getElementById('btn-manual-save').addEventListener('click', () => persistNow(true));
+      document.getElementById('btn-undo').addEventListener('click', doUndo);
+      document.getElementById('btn-redo').addEventListener('click', doRedo);
+      document.getElementById('btn-add-child').addEventListener('click', () => addChildNode('text'));
+      document.getElementById('btn-add-wb').addEventListener('click', () => addChildNode('whiteboard'));
+      document.getElementById('btn-add-sibling').addEventListener('click', addSiblingNode);
+      document.getElementById('btn-delete-node').addEventListener('click', deleteSelectedNode);
+      document.getElementById('btn-export-png').addEventListener('click', exportPNG);
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const proj = getCurrentProject();
+        downloadJson(proj, `${proj.title || 'mindsketch'}.json`);
+        showToast('ส่งออกไฟล์โปรเจกต์ (.json) แล้ว');
+      });
+
+      document.getElementById('btn-sidebar-backup').addEventListener('click', () => {
+        downloadJson({ backupVersion: 2, projects }, `mindsketch-all-backup.json`);
+        showToast('ส่งออกสำรองโปรเจกต์ทั้งหมดแล้ว');
+      });
+
+      const fileImportInput = document.getElementById('file-import-input');
+      document.getElementById('btn-sidebar-import').addEventListener('click', () => fileImportInput.click());
+      fileImportInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (parsed.projects && Array.isArray(parsed.projects)) {
+              parsed.projects.forEach(p => { p.id = uid(); projects.unshift(p); });
+              switchProject(projects[0].id);
+            } else if (parsed.root) {
+              parsed.id = uid();
+              projects.unshift(parsed);
+              switchProject(parsed.id);
+            } else {
+              throw new Error('Invalid format');
+            }
+            persistNow(false);
+            showToast('นำเข้าโปรเจกต์สำเร็จ!');
+          } catch {
+            showToast('ไฟล์ JSON ไม่ถูกต้อง');
+          }
+          fileImportInput.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      // Branch Color Swatches
+      const branchSwatchesEl = document.getElementById('branch-color-swatches');
+      BRANCH_COLORS.forEach(c => {
+        const btn = document.createElement('button');
+        btn.className = 'w-4 h-4 rounded-full border border-white/25 hover:scale-125 transition';
+        btn.style.background = c;
+        btn.title = 'เปลี่ยนสีกิ่ง';
+        btn.addEventListener('click', () => {
+          const found = findNode(getCurrentProject().root, selectedNodeId);
+          if (!found) return;
+          pushUndo();
+          found.node.color = c;
+          renderAll();
+          markSaving();
+        });
+        branchSwatchesEl.appendChild(btn);
+      });
+
+      // Zoom Controls
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        view.scale = Math.min(2.5, view.scale * 1.15);
+        applyViewTransform();
+      });
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        view.scale = Math.max(0.25, view.scale * 0.85);
+        applyViewTransform();
+      });
+      zoomResetBtn.addEventListener('click', () => {
+        view.scale = 1;
+        applyViewTransform();
+      });
+      document.getElementById('btn-fit-screen').addEventListener('click', fitToScreen);
+
+      // Help Modal
+      const helpModal = document.getElementById('help-modal');
+      document.getElementById('btn-help').addEventListener('click', () => {
+        helpModal.classList.remove('hidden');
+        helpModal.classList.add('flex');
+      });
+      document.getElementById('help-close').addEventListener('click', () => {
+        helpModal.classList.add('hidden');
+        helpModal.classList.remove('flex');
+      });
+
+      // Keyboard Shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.isContentEditable) return;
+        if (!wbModal.classList.contains('hidden')) return;
+
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          persistNow(true);
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) doRedo();
+          else doUndo();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          doRedo();
+        } else if (e.key === 'Tab') {
+          e.preventDefault();
+          if (e.shiftKey) addChildNode('whiteboard');
+          else addChildNode('text');
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          addSiblingNode();
+        } else if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          deleteSelectedNode();
+        }
+      });
+
+      // Boot
+      loadProjects();
+      switchProject(currentProjectId);
+    })();
+  </script>
+</body>
+</html>
