@@ -6493,7 +6493,7 @@
     {
       "id": "id_css_deep_complete",
       "title": "CSS (Complete Deep Neural Map)",
-      "updatedAt": 1797486196822,
+      "updatedAt": 1797486208712,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -10771,6 +10771,29 @@
           "layerId": "layer_main",
           "fromId": "id_dvrhcxhbr142",
           "toId": "id_3aoll03js3re",
+          "color": "#06b6d4",
+          "width": 2.5,
+          "dashed": false,
+          "arrow": "end",
+          "label": ""
+        },
+        {
+          "id": "id_i3b4y7ljvlvz",
+          "type": "node",
+          "layerId": "layer_main",
+          "x": -1720,
+          "y": -1018,
+          "w": 190,
+          "h": 56,
+          "text": "หัวข้อย่อยใหม่",
+          "color": "#06b6d4"
+        },
+        {
+          "id": "id_gcdulsu0vlvz",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_3aoll03js3re",
+          "toId": "id_i3b4y7ljvlvz",
           "color": "#06b6d4",
           "width": 2.5,
           "dashed": false,
