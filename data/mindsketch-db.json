@@ -6493,7 +6493,7 @@
     {
       "id": "id_css_deep_complete",
       "title": "CSS (Complete Deep Neural Map)",
-      "updatedAt": 1797486055196,
+      "updatedAt": 1797486093873,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -10760,9 +10760,10 @@
           "x": -1449,
           "y": -759,
           "w": 190,
-          "h": 56,
-          "text": "หัวข้อย่อยใหม่",
-          "color": "#06b6d4"
+          "h": 83,
+          "text": ".feature {\nbutton {",
+          "color": "#06b6d4",
+          "textAlign": "left"
         },
         {
           "id": "id_yu0omados3re",
