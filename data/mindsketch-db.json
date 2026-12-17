@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797478494941,
+      "updatedAt": 1797478501162,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -5447,8 +5447,8 @@
           "x": -1014,
           "y": -656,
           "w": 190,
-          "h": 56,
-          "text": "Box Model",
+          "h": 142,
+          "text": "ทุกแท็กคือกล่อง 4 ชั้นจากในออกนอก: Content → Padding (ช่องว่างในกรอบ) → Border (เส้นขอบ) → Margin (ช่องว่างนอกกรอบ)",
           "color": "#06b6d4"
         },
         {
