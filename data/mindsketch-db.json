@@ -7467,7 +7467,7 @@
     {
       "id": "id_z20jwht6dsxl",
       "title": "Neural HTML CSS JS (Full Deep Master)",
-      "updatedAt": 1797471988469,
+      "updatedAt": 1797471999523,
       "bg": "dark-grid",
       "activeLayerId": "layer_core",
       "colorCursor": 6,
@@ -8463,7 +8463,7 @@
           "id": "c_4_6",
           "type": "node",
           "layerId": "layer_core",
-          "x": -1250,
+          "x": -1253,
           "y": 1110,
           "w": 320,
           "h": 52,
