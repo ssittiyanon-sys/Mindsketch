@@ -179,6 +179,29 @@
       -webkit-user-select: text;
       cursor: text;
     }
+    .concept-node-editor {
+      width: 100%;
+      min-height: 24px;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      overflow: hidden;
+      padding: 0;
+      margin: 0;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.4;
+      color: #f3f4f6;
+      text-align: center;
+      user-select: text;
+      -webkit-user-select: text;
+      cursor: text;
+      pointer-events: auto;
+    }
+    .concept-node-editor.text-glow {
+      text-shadow: 0 0 10px currentColor, 0 0 22px currentColor;
+    }
     .concept-node-text.text-glow {
       text-shadow: 0 0 10px currentColor, 0 0 22px currentColor;
     }
@@ -848,6 +871,7 @@
     (() => {
       // ================= CONSTANTS & STORAGE KEYS =================
       const STORAGE_KEY = 'mindsketch_neural_v2_db';
+      const ACTIVE_BOARD_KEY = 'mindsketch_neural_active_board';
       const GH_CONFIG_KEY = 'mindsketch_neural_gh_cfg';
       const CLIPBOARD_KEY = 'mindsketch_neural_clipboard';
       const PALETTE = [
@@ -868,6 +892,11 @@
       let autoColorEnabled = true;
 
       let selectedItemIds = new Set();
+      let editingNodeId = null;
+      let lastNodeClickId = null;
+      let lastNodeClickTime = 0;
+      let lastConnClickId = null;
+      let lastConnClickTime = 0;
       let clipboardData = null;
       let pasteRepeatCount = 0;
       let marqueeState = null;
@@ -1081,7 +1110,10 @@
       function saveLocal() {
         try {
           const b = getBoard();
-          if (b) b.updatedAt = Date.now();
+          if (b) {
+            b.updatedAt = Date.now();
+            localStorage.setItem(ACTIVE_BOARD_KEY, b.id);
+          }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
           document.getElementById('save-status').textContent = 'บันทึกแล้ว ✓';
           document.getElementById('save-status').className = 'text-[10px] text-emerald-400';
@@ -1107,8 +1139,12 @@
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.boards) && parsed.boards.length > 0) {
               db = parsed;
-              if (!db.activeBoardId || !db.boards.some(b => b.id === db.activeBoardId)) {
-                db.activeBoardId = db.boards[0].id;
+              const savedActive = localStorage.getItem(ACTIVE_BOARD_KEY);
+              if (savedActive && db.boards.some(b => b.id === savedActive)) {
+                db.activeBoardId = savedActive;
+              } else if (!db.activeBoardId || !db.boards.some(b => b.id === db.activeBoardId)) {
+                const latest = [...db.boards].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+                db.activeBoardId = latest ? latest.id : db.boards[0].id;
               }
               return;
             }
@@ -1488,6 +1524,7 @@
       }
 
       function createNodeEl(it, locked, isLinked, descCount = 0) {
+        const isEditing = editingNodeId === it.id;
         const el = document.createElement('div');
         el.dataset.itemId = it.id;
         el.className = `concept-node ${selectedItemIds.has(it.id) ? 'selected' : ''} ${isLinked && !selectedItemIds.has(it.id) ? 'neural-linked' : ''} ${it.collapsed && descCount > 0 ? 'has-collapsed' : ''}`;
@@ -1499,51 +1536,75 @@
         el.style.borderWidth = `${it.width || 2}px`;
         el.style.borderStyle = it.dashed ? 'dashed' : 'solid';
         el.style.opacity = it.opacity ?? 1;
+        if (isEditing) el.style.cursor = 'text';
 
-        const textDiv = document.createElement('div');
-        textDiv.className = `concept-node-text ${it.textGlow ? 'text-glow' : ''}`;
-        textDiv.textContent = it.text || '';
-        if (it.textBold) textDiv.style.fontWeight = '700';
-        if (it.textItalic) textDiv.style.fontStyle = 'italic';
-        if (it.textColor) textDiv.style.color = it.textColor;
-        if (it.textAlign) textDiv.style.textAlign = it.textAlign;
-        if (it.fontSize) textDiv.style.fontSize = `${it.fontSize}px`;
-        el.appendChild(textDiv);
+        if (isEditing) {
+          const ta = document.createElement('textarea');
+          ta.className = `concept-node-editor ${it.textGlow ? 'text-glow' : ''}`;
+          ta.value = it.text || '';
+          if (it.textBold) ta.style.fontWeight = '700';
+          if (it.textItalic) ta.style.fontStyle = 'italic';
+          if (it.textColor) ta.style.color = it.textColor;
+          if (it.textAlign) ta.style.textAlign = it.textAlign;
+          if (it.fontSize) ta.style.fontSize = `${it.fontSize}px`;
 
-        el.addEventListener('dblclick', (e) => {
-          e.stopPropagation();
-          if (locked) return;
-          textDiv.contentEditable = 'true';
-          textDiv.classList.add('editing');
-          textDiv.focus();
-          const range = document.createRange();
-          range.selectNodeContents(textDiv);
-          const sel = window.getSelection();
-          sel.removeAllRanges();
-          sel.addRange(range);
+          const autoFitHeight = () => {
+            ta.style.height = 'auto';
+            ta.style.height = `${Math.max(24, ta.scrollHeight)}px`;
+          };
+
+          // Prevent canvas/node drag & re-render while interacting with textarea
+          ['pointerdown', 'mousedown', 'mousemove', 'mouseup', 'click', 'dblclick'].forEach(evt => {
+            ta.addEventListener(evt, (ev) => ev.stopPropagation());
+          });
+
+          ta.addEventListener('input', autoFitHeight);
 
           const finishEdit = () => {
-            textDiv.contentEditable = 'false';
-            textDiv.classList.remove('editing');
-            textDiv.removeEventListener('blur', finishEdit);
-            const newText = textDiv.innerText.trim();
+            if (editingNodeId !== it.id) return;
+            editingNodeId = null;
+            const newText = ta.value.trim();
             if (newText !== it.text) {
               pushUndo();
               it.text = newText || 'หัวข้อ';
               it.h = Math.max(it.h || 52, el.offsetHeight);
-              renderAll();
               markSaving();
             }
+            renderAll();
           };
-          textDiv.addEventListener('blur', finishEdit);
-          textDiv.addEventListener('keydown', (ev) => {
-            if (ev.key === 'Escape') { textDiv.blur(); }
-            if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); textDiv.blur(); }
+
+          ta.addEventListener('blur', finishEdit);
+          ta.addEventListener('keydown', (ev) => {
+            ev.stopPropagation();
+            if (ev.key === 'Escape' || ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter')) {
+              ev.preventDefault();
+              ta.blur();
+            }
           });
-        });
+
+          el.appendChild(ta);
+          requestAnimationFrame(() => {
+            autoFitHeight();
+            ta.focus();
+            ta.setSelectionRange(ta.value.length, ta.value.length);
+          });
+        } else {
+          const textDiv = document.createElement('div');
+          textDiv.className = `concept-node-text ${it.textGlow ? 'text-glow' : ''}`;
+          textDiv.textContent = it.text || '';
+          if (it.textBold) textDiv.style.fontWeight = '700';
+          if (it.textItalic) textDiv.style.fontStyle = 'italic';
+          if (it.textColor) textDiv.style.color = it.textColor;
+          if (it.textAlign) textDiv.style.textAlign = it.textAlign;
+          if (it.fontSize) textDiv.style.fontSize = `${it.fontSize}px`;
+          el.appendChild(textDiv);
+        }
 
         el.addEventListener('pointerdown', (e) => {
-          if (textDiv.classList.contains('editing')) return;
+          if (editingNodeId === it.id) {
+            e.stopPropagation();
+            return;
+          }
           if (e.button !== 0) return;
           if (currentTool === 'connector') {
             e.stopPropagation();
@@ -1557,6 +1618,20 @@
           }
           if (currentTool !== 'select') return;
           e.stopPropagation();
+
+          // Reliable Double-Click / Double-Tap detection (survives renderAll DOM rebuilds)
+          const now = Date.now();
+          if (!e.shiftKey && !locked && lastNodeClickId === it.id && (now - lastNodeClickTime) < 400) {
+            lastNodeClickId = null;
+            lastNodeClickTime = 0;
+            editingNodeId = it.id;
+            selectedItemIds = new Set([it.id]);
+            renderAll();
+            return;
+          }
+          lastNodeClickId = it.id;
+          lastNodeClickTime = now;
+
           if (e.shiftKey) {
             if (selectedItemIds.has(it.id)) selectedItemIds.delete(it.id);
             else selectedItemIds.add(it.id);
@@ -1866,9 +1941,59 @@
         // Label at midpoint (t = 0.5 on cubic bezier)
         const midX = 0.125 * p1.x + 0.375 * cx1 + 0.375 * cx2 + 0.125 * p2.x;
         const midY = 0.125 * p1.y + 0.375 * cy1 + 0.375 * cy2 + 0.125 * p2.y;
+
+        const openConnLabelEditor = () => {
+          if (locked) return;
+          showInputModal('ตั้งชื่อป้ายข้อความบนเส้นเชื่อม (เว้นว่างเพื่อลบชื่อ)', it.label || '', (val) => {
+            pushUndo(); it.label = val; renderAll(); markSaving();
+          });
+        };
+
+        const handleConnPointerDown = (e) => {
+          if (e.button !== 0) return;
+          e.stopPropagation();
+          if (currentTool === 'eraser') {
+            if (!locked) { pushUndo(); getBoard().items = getBoard().items.filter(x => x.id !== it.id); renderAll(); markSaving(); }
+            return;
+          }
+          const now = Date.now();
+          if (!e.shiftKey && !locked && lastConnClickId === it.id && (now - lastConnClickTime) < 400) {
+            lastConnClickId = null;
+            lastConnClickTime = 0;
+            openConnLabelEditor();
+            return;
+          }
+          lastConnClickId = it.id;
+          lastConnClickTime = now;
+
+          if (e.shiftKey) {
+            if (selectedItemIds.has(it.id)) selectedItemIds.delete(it.id);
+            else selectedItemIds.add(it.id);
+            renderAll();
+          } else {
+            selectOnly(it.id);
+          }
+        };
+
+        // Invisible wide hit area (24px)
+        const hit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        hit.setAttribute('d', d);
+        hit.setAttribute('fill', 'none');
+        hit.setAttribute('stroke', 'transparent');
+        hit.setAttribute('stroke-width', '24');
+        hit.setAttribute('pointer-events', 'stroke');
+        hit.classList.add('conn-hit');
+        hit.addEventListener('pointerdown', handleConnPointerDown);
+        hit.addEventListener('dblclick', (e) => { e.stopPropagation(); openConnLabelEditor(); });
+        g.appendChild(hit);
+
         if (it.label) {
-          const padX = 8;
-          const approxW = Math.max(40, it.label.length * 7.2 + padX * 2);
+          const padX = 10;
+          const approxW = Math.max(44, it.label.length * 7.4 + padX * 2);
+          const labelG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          labelG.style.cursor = 'pointer';
+          labelG.style.pointerEvents = 'all';
+
           const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
           rect.setAttribute('x', (midX - approxW / 2).toFixed(1));
           rect.setAttribute('y', (midY - 12).toFixed(1));
@@ -1878,7 +2003,7 @@
           rect.setAttribute('fill', '#111622');
           rect.setAttribute('stroke', strokeColor);
           rect.setAttribute('stroke-width', '1.2');
-          g.appendChild(rect);
+          labelG.appendChild(rect);
 
           const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
           txt.setAttribute('x', midX.toFixed(1));
@@ -1888,96 +2013,11 @@
           txt.setAttribute('font-size', '11');
           txt.setAttribute('font-family', 'Noto Sans Thai, Inter, sans-serif');
           txt.textContent = it.label;
-          g.appendChild(txt);
-        }
+          labelG.appendChild(txt);
 
-        // Invisible wide hit area
-        const hit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        hit.setAttribute('d', d);
-        hit.setAttribute('fill', 'none');
-        hit.setAttribute('stroke', 'transparent');
-        hit.setAttribute('stroke-width', '18');
-        hit.classList.add('conn-hit');
-        hit.addEventListener('pointerdown', (e) => {
-          if (e.button !== 0) return;
-          e.stopPropagation();
-          if (currentTool === 'eraser') {
-            if (!locked) { pushUndo(); getBoard().items = getBoard().items.filter(x => x.id !== it.id); renderAll(); markSaving(); }
-            return;
-          }
-          if (e.shiftKey) {
-            if (selectedItemIds.has(it.id)) selectedItemIds.delete(it.id);
-            else selectedItemIds.add(it.id);
-            renderAll();
-          } else {
-            selectOnly(it.id);
-          }
-        });
-        hit.addEventListener('dblclick', (e) => {
-          e.stopPropagation();
-          if (locked) return;
-          showInputModal('ตั้งชื่อป้ายข้อความบนเส้นเชื่อม', it.label || '', (val) => {
-            pushUndo(); it.label = val; renderAll(); markSaving();
-          });
-        });
-        g.appendChild(hit);
-        return g;
-      }
-
-      function createStrokeSvg(it, locked) {
-        const pts = smoothPoints(it.points || [], it.smoothing ?? 50);
-        if (!pts.length) return null;
-        const d = pointsToSvgPath(pts);
-        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-        const isSel = selectedItemIds.has(it.id);
-
-        if (isSel) {
-          const r = getItemBounds(it);
-          const box = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-          box.setAttribute('x', r.x - 6); box.setAttribute('y', r.y - 6);
-          box.setAttribute('width', r.w + 12); box.setAttribute('height', r.h + 12);
-          box.setAttribute('rx', '8'); box.setAttribute('fill', 'rgba(56,189,248,0.06)');
-          box.setAttribute('stroke', '#38bdf8'); box.setAttribute('stroke-width', '1.2');
-          box.setAttribute('stroke-dasharray', '5 4');
-          g.appendChild(box);
-        }
-
-        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        path.setAttribute('d', d);
-        path.setAttribute('fill', 'none');
-        path.setAttribute('stroke', it.color || '#38bdf8');
-        path.setAttribute('stroke-width', String(it.width || 3));
-        path.setAttribute('stroke-linecap', 'round');
-        path.setAttribute('stroke-linejoin', 'round');
-        path.setAttribute('opacity', String(it.opacity ?? 1));
-        if (it.dashed) path.setAttribute('stroke-dasharray', `${(it.width || 3) * 3} ${(it.width || 3) * 2.2}`);
-        g.appendChild(path);
-
-        if (!locked) {
-          const hit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-          hit.setAttribute('d', d);
-          hit.setAttribute('fill', 'none');
-          hit.setAttribute('stroke', 'transparent');
-          hit.setAttribute('stroke-width', String(Math.max(16, (it.width || 3) + 12)));
-          hit.classList.add('stroke-hit');
-          hit.addEventListener('pointerdown', (e) => {
-            if (e.button !== 0) return;
-            e.stopPropagation();
-            if (currentTool === 'eraser') {
-              pushUndo(); getBoard().items = getBoard().items.filter(x => x.id !== it.id); renderAll(); markSaving();
-              return;
-            }
-            if (currentTool !== 'select') return;
-            if (e.shiftKey) {
-              if (selectedItemIds.has(it.id)) selectedItemIds.delete(it.id);
-              else selectedItemIds.add(it.id);
-              renderAll();
-            } else if (!selectedItemIds.has(it.id)) {
-              selectOnly(it.id);
-            }
-            startDragSelected(e);
-          });
-          g.appendChild(hit);
+          labelG.addEventListener('pointerdown', handleConnPointerDown);
+          labelG.addEventListener('dblclick', (e) => { e.stopPropagation(); openConnLabelEditor(); });
+          g.appendChild(labelG);
         }
         return g;
       }
@@ -3362,6 +3402,7 @@
             const act = e.target.getAttribute('data-act');
             if (!act) {
               db.activeBoardId = board.id;
+              localStorage.setItem(ACTIVE_BOARD_KEY, board.id);
               clearSelection();
               undoStack = []; redoStack = [];
               renderAll(); renderLayersPanel(); fitView(); closeSidebar(); saveLocal();
@@ -3716,11 +3757,27 @@
             if (!silent) showToast('ยังไม่มีข้อมูลบน GitHub กด Push ↑ เพื่ออัปโหลดครั้งแรกได้เลย');
             return;
           }
-          db = remote.data;
-          if (!db.activeBoardId || !db.boards.some(b => b.id === db.activeBoardId)) {
-            db.activeBoardId = db.boards[0].id;
+
+          // When Auto-Pulling on startup, don't overwrite newer local work
+          if (silent && db.boards.length) {
+            const localLatest = Math.max(...db.boards.map(b => b.updatedAt || 0));
+            const remoteLatest = Math.max(...remote.data.boards.map(b => b.updatedAt || 0));
+            if (localLatest > remoteLatest) {
+              setGhStatusUI('synced', 'ข้อมูลในเครื่องใหม่กว่า ✓');
+              return;
+            }
           }
-          saveLocal();
+
+          const preferredBoardId = localStorage.getItem(ACTIVE_BOARD_KEY) || db.activeBoardId;
+          db = remote.data;
+          if (preferredBoardId && db.boards.some(b => b.id === preferredBoardId)) {
+            db.activeBoardId = preferredBoardId;
+          } else if (!db.activeBoardId || !db.boards.some(b => b.id === db.activeBoardId)) {
+            const latest = [...db.boards].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+            db.activeBoardId = latest ? latest.id : db.boards[0].id;
+          }
+          localStorage.setItem(ACTIVE_BOARD_KEY, db.activeBoardId);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
           clearSelection();
           renderAll(); renderLayersPanel(); fitView();
           setGhStatusUI('synced', 'ซิงก์แล้ว ✓');
