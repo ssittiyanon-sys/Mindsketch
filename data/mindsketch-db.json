@@ -6493,7 +6493,7 @@
     {
       "id": "id_css_deep_complete",
       "title": "CSS (Complete Deep Neural Map)",
-      "updatedAt": 1797487566598,
+      "updatedAt": 1797487589469,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -10876,11 +10876,11 @@
           "id": "id_wos97wxpokei",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1156,
-          "y": -635,
+          "x": -1159,
+          "y": -640,
           "w": 190,
-          "h": 56,
-          "text": "หัวข้อย่อยใหม่",
+          "h": 83,
+          "text": "Grouping and establishing relationships",
           "color": "#06b6d4"
         },
         {
