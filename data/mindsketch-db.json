@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797481452397,
+      "updatedAt": 1797481460046,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -6594,6 +6594,18 @@
           "color": "#38bdf8",
           "width": 3,
           "dashed": false,
+          "arrow": "end",
+          "label": ""
+        },
+        {
+          "id": "id_9eh59r8x1uqv",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_dz7ysdz1",
+          "toId": "id_dzyh2h7pznkc",
+          "color": "#38bdf8",
+          "width": 3,
+          "dashed": true,
           "arrow": "end",
           "label": ""
         }
