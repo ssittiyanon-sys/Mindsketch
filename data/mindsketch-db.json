@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797479192227,
+      "updatedAt": 1797479208470,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -5837,7 +5837,8 @@
           "h": 60,
           "text": "<div data-type=\"primary\"></div> <div data-type=\"secondary\"></div>",
           "color": "#06b6d4",
-          "textAlign": "left"
+          "textAlign": "left",
+          "collapsed": false
         },
         {
           "id": "id_3ozhbokym5yn",
@@ -5896,6 +5897,18 @@
           "dashed": false,
           "arrow": "end",
           "label": ""
+        },
+        {
+          "id": "id_aa1pov8bpfm0",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_neto0tvhm5yn",
+          "toId": "id_hfsw3n08mgiv",
+          "color": "#38bdf8",
+          "width": 3,
+          "dashed": false,
+          "arrow": "end",
+          "label": "adding an s operator"
         }
       ]
     },
