@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797479524688,
+      "updatedAt": 1797479531591,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -6095,6 +6095,30 @@
           "toId": "id_s0pygpauvcw7",
           "color": "#06b6d4",
           "width": 2.5,
+          "dashed": false,
+          "arrow": "end",
+          "label": ""
+        },
+        {
+          "id": "id_c37dvp1twhv6",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_s0pygpauvcw7",
+          "toId": "id_m51jk334sncu",
+          "color": "#38bdf8",
+          "width": 3,
+          "dashed": false,
+          "arrow": "end",
+          "label": ""
+        },
+        {
+          "id": "id_5dne7dr4wiqt",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_lmlqlzj8va71",
+          "toId": "id_m51jk334sncu",
+          "color": "#38bdf8",
+          "width": 3,
           "dashed": false,
           "arrow": "end",
           "label": ""
