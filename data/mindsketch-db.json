@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797478980684,
+      "updatedAt": 1797479009809,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -5786,7 +5786,8 @@
           "w": 190,
           "h": 63,
           "text": "<div data-type=\"primary\"></div>",
-          "color": "#06b6d4"
+          "color": "#06b6d4",
+          "textAlign": "left"
         },
         {
           "id": "id_xbr5rb5yjixd",
@@ -5807,9 +5808,10 @@
           "x": -1437,
           "y": -110,
           "w": 190,
-          "h": 56,
-          "text": "[data-type='primary'] {",
-          "color": "#06b6d4"
+          "h": 83,
+          "text": "[data-type='primary'] {\ncolor: red;\n}",
+          "color": "#06b6d4",
+          "textAlign": "left"
         },
         {
           "id": "id_bczosevyk3ru",
