@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797480111885,
+      "updatedAt": 1797480124135,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -6359,11 +6359,11 @@
           "id": "id_31qz12ij8wk3",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1925,
-          "y": -382,
+          "x": -1924,
+          "y": -398,
           "w": 190,
-          "h": 56,
-          "text": "หัวข้อย่อยใหม่",
+          "h": 63,
+          "text": ".my-element::before { content: 'Prefix - '; }",
           "color": "#06b6d4"
         },
         {
