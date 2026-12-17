@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797478955438,
+      "updatedAt": 1797478980684,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -5808,7 +5808,7 @@
           "y": -110,
           "w": 190,
           "h": 56,
-          "text": "หัวข้อย่อยใหม่",
+          "text": "[data-type='primary'] {",
           "color": "#06b6d4"
         },
         {
