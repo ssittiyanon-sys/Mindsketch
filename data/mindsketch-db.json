@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "activeBoardId": "id_z20jwht6dsxl",
+  "activeBoardId": "id_zbkcq7kk",
   "boards": [
     {
       "id": "id_sc2cmv4hns6m",
@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797470866278,
+      "updatedAt": 1797474820271,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -5436,6 +5436,29 @@
           "toId": "id_ziazvp56",
           "color": "#3b82f6",
           "width": 2.2,
+          "dashed": false,
+          "arrow": "end",
+          "label": ""
+        },
+        {
+          "id": "id_mrbykhav3gp4",
+          "type": "node",
+          "layerId": "layer_main",
+          "x": -1018,
+          "y": -528,
+          "w": 190,
+          "h": 56,
+          "text": "หัวข้อย่อยใหม่",
+          "color": "#06b6d4"
+        },
+        {
+          "id": "id_erkivvqe3gp4",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_dz7ysdz1",
+          "toId": "id_mrbykhav3gp4",
+          "color": "#06b6d4",
+          "width": 2.5,
           "dashed": false,
           "arrow": "end",
           "label": ""
@@ -6426,7 +6449,7 @@
     {
       "id": "board_neural_html_css_js_master",
       "title": "ภาพรวม HTML CSS JS",
-      "updatedAt": 1797471952482,
+      "updatedAt": 1797472211370,
       "bg": "dark-dots",
       "activeLayerId": "layer_core",
       "colorCursor": 6,
@@ -7467,7 +7490,7 @@
     {
       "id": "id_z20jwht6dsxl",
       "title": "Neural HTML CSS JS (Full Deep Master)",
-      "updatedAt": 1797471999523,
+      "updatedAt": 1797472213790,
       "bg": "dark-grid",
       "activeLayerId": "layer_core",
       "colorCursor": 6,
