@@ -6493,7 +6493,7 @@
     {
       "id": "id_css_deep_complete",
       "title": "CSS (Complete Deep Neural Map)",
-      "updatedAt": 1797495776945,
+      "updatedAt": 1797495780157,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -7525,7 +7525,7 @@
           "id": "n_78",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1198,
+          "x": -1194,
           "y": -458,
           "w": 288,
           "h": 66,
