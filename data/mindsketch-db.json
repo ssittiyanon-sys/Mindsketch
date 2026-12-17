@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797480406637,
+      "updatedAt": 1797480425150,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -6479,6 +6479,18 @@
           "h": 56,
           "text": "Before/After",
           "color": "#06b6d4"
+        },
+        {
+          "id": "id_quz06dm4fifx",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_9314kg9aeiup",
+          "toId": "id_7otseb1me86m",
+          "color": "#38bdf8",
+          "width": 3,
+          "dashed": false,
+          "arrow": "both",
+          "label": ""
         }
       ]
     },
