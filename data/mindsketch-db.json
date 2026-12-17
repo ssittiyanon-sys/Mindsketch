@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797478555095,
+      "updatedAt": 1797478564049,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -5471,7 +5471,7 @@
           "y": -746,
           "w": 190,
           "h": 56,
-          "text": "Content",
+          "text": "#1 Content",
           "color": "#06b6d4"
         },
         {
