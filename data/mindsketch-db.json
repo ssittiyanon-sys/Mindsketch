@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797478636723,
+      "updatedAt": 1797478645869,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -5540,7 +5540,7 @@
           "y": -519,
           "w": 190,
           "h": 56,
-          "text": "#4 Margin",
+          "text": "#4 Margin นอกสุด",
           "color": "#06b6d4"
         },
         {
