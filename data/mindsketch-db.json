@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797480425150,
+      "updatedAt": 1797480448879,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -6473,8 +6473,8 @@
           "id": "id_9314kg9aeiup",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1426,
-          "y": -145,
+          "x": -1457,
+          "y": 65,
           "w": 190,
           "h": 56,
           "text": "Before/After",
@@ -6490,7 +6490,7 @@
           "width": 3,
           "dashed": false,
           "arrow": "both",
-          "label": ""
+          "label": "Pseudo-elements aren't limited to inserting content"
         }
       ]
     },
