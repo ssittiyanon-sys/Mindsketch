@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797481444285,
+      "updatedAt": 1797481452397,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -6552,50 +6552,15 @@
           "label": ""
         },
         {
-          "id": "id_bma68j9gwb54",
-          "type": "node",
-          "layerId": "layer_main",
-          "x": -1032,
-          "y": -3383,
-          "w": 190,
-          "h": 56,
-          "text": "Box model",
-          "color": "#38bdf8"
-        },
-        {
-          "id": "id_y2e40dxbwb54",
-          "type": "connector",
-          "layerId": "layer_main",
-          "fromId": "id_dz7ysdz1",
-          "toId": "id_bma68j9gwb54",
-          "color": "#38bdf8",
-          "width": 2.5,
-          "dashed": false,
-          "arrow": "end",
-          "label": ""
-        },
-        {
           "id": "id_dzyh2h7pznkc",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1355,
-          "y": -3267,
+          "x": -1342,
+          "y": -3288,
           "w": 190,
           "h": 56,
           "text": "Content and sizing",
           "color": "#38bdf8"
-        },
-        {
-          "id": "id_qvd8swtyznkc",
-          "type": "connector",
-          "layerId": "layer_main",
-          "fromId": "id_bma68j9gwb54",
-          "toId": "id_dzyh2h7pznkc",
-          "color": "#38bdf8",
-          "width": 2.5,
-          "dashed": false,
-          "arrow": "end",
-          "label": ""
         },
         {
           "id": "id_itdfneao08wx",
