@@ -653,7 +653,7 @@
       </div>
       <div id="color-swatches" class="grid grid-cols-6 gap-1.5"></div>
       <label class="flex items-center justify-between pt-1 text-[11px] text-gray-300 cursor-pointer">
-        <span>สุ่มสีอัตโนมัติเมื่อสร้างเรื่องใหม่</span>
+        <span>ไล่สีอัตโนมัติตามลำดับชั้น (Hierarchy)</span>
         <input id="toggle-auto-color" type="checkbox" checked class="w-3.5 h-3.5 accent-sky-400 cursor-pointer" />
       </label>
     </div>
@@ -894,6 +894,15 @@
         '#22d3ee', '#a3e635', '#f87171', '#ffffff', '#94a3b8', '#1e293b'
       ];
       const AUTO_COLORS = ['#38bdf8', '#a855f7', '#34d399', '#facc15', '#f472b6', '#fb923c', '#22d3ee', '#a3e635'];
+      // ชุดสีไล่ระดับตามลำดับชั้น (Root -> Lv.1 -> Lv.2 -> Lv.3 -> ...) แยกตามแต่ละกลุ่มหัวข้อหลัก
+      const HIERARCHY_PALETTES = [
+        ['#38bdf8', '#34d399', '#facc15', '#fb923c', '#f472b6', '#a855f7'],
+        ['#a855f7', '#f87171', '#a3e635', '#22d3ee', '#facc15', '#f472b6'],
+        ['#10b981', '#fb923c', '#38bdf8', '#f472b6', '#facc15', '#a855f7'],
+        ['#facc15', '#22d3ee', '#f472b6', '#a3e635', '#a855f7', '#fb923c'],
+        ['#f472b6', '#38bdf8', '#a3e635', '#facc15', '#a855f7', '#34d399'],
+        ['#fb923c', '#a855f7', '#34d399', '#38bdf8', '#facc15', '#f87171']
+      ];
       const WB_W = 800, WB_H = 500;
 
       const uid = () => 'id_' + Math.random().toString(36).slice(2, 10);
@@ -944,13 +953,13 @@
       function createBlankBoard(title = 'กระดานระดมสมองใหม่') {
         const l1 = uid(), l2 = uid();
         return {
-          id: uid(), title, updatedAt: Date.now() - 30000, bg: 'dark-grid', activeLayerId: l1, colorCursor: 0,
+          id: uid(), title, updatedAt: Date.now() - 30000, bg: 'dark-grid', activeLayerId: l1, colorCursor: 1,
           layers: [
             { id: l1, name: 'เครือข่ายโหนด & โซน (Neural)', visible: true, locked: false },
             { id: l2, name: 'เส้นวาดอิสระ (Sketch)', visible: true, locked: false }
           ],
           items: [
-            { id: uid(), type: 'node', layerId: l1, x: -95, y: -30, w: 190, h: 60, text: title, color: '#38bdf8' }
+            { id: uid(), type: 'node', layerId: l1, x: -95, y: -30, w: 190, h: 60, text: title, color: HIERARCHY_PALETTES[0][0], level: 0, paletteIdx: 0 }
           ]
         };
       }
@@ -1573,14 +1582,110 @@
         return (it && ['node', 'whiteboard', 'junction'].includes(it.type)) ? it : null;
       }
 
+      // คำนวณระดับชั้น (level) และชุดสี (paletteIdx) ของโหนดแม่เพื่อไล่สีอัตโนมัติตาม Hierarchy
+      function resolveHierarchyInfo(node) {
+        const b = getBoard();
+        if (typeof node.level === 'number' && typeof node.paletteIdx === 'number') {
+          return { level: node.level, paletteIdx: node.paletteIdx };
+        }
+        // ย้อนรอยเส้นเชื่อมขึ้นไปหา Root (ป้องกันลูปด้วย visited)
+        let depth = 0;
+        let cur = node;
+        const visited = new Set([cur.id]);
+        while (depth < 12) {
+          const incoming = b.items.find(x => x.type === 'connector' && x.toId === cur.id && !visited.has(x.fromId));
+          if (!incoming) break;
+          const prev = b.items.find(x => x.id === incoming.fromId);
+          if (!prev) break;
+          visited.add(prev.id);
+          cur = prev;
+          depth++;
+          if (typeof cur.level === 'number' && typeof cur.paletteIdx === 'number') {
+            return { level: cur.level + depth, paletteIdx: cur.paletteIdx };
+          }
+        }
+        const matchedIdx = HIERARCHY_PALETTES.findIndex(p => p[0].toLowerCase() === (cur.color || '').toLowerCase());
+        return { level: depth, paletteIdx: matchedIdx >= 0 ? matchedIdx : 0 };
+      }
+
       function computeNextBranchPosition(parent, newW, newH) {
         const b = getBoard();
         const existingOut = b.items.filter(x => x.type === 'connector' && x.fromId === parent.id).length;
         const pc = getAnchorCenter(parent);
         const parentHalfW = parent.type === 'junction' ? 12 : parent.w / 2;
-        const offsetX = parentHalfW + 95 + newW / 2;
-        const offsetY = (existingOut % 2 === 0 ? 1 : -1) * Math.ceil(existingOut / 2) * (newH + 34);
+
+        // ตรวจสอบว่าโหนดแม่เป็น Root หรือกำลังกางออกไปทางซ้าย/ขวา เพื่อไม่ให้กิ่งย่อยชนกัน
+        const incoming = b.items.find(x => x.type === 'connector' && x.toId === parent.id);
+        let dir = 1;
+        let slotIdx = existingOut;
+        if (incoming) {
+          const gp = b.items.find(x => x.id === incoming.fromId);
+          if (gp) dir = pc.x < getAnchorCenter(gp).x ? -1 : 1;
+        } else {
+          // โหนด Root สลับกางออกซ้าย-ขวาอัตโนมัติ
+          dir = existingOut % 2 === 0 ? 1 : -1;
+          slotIdx = Math.floor(existingOut / 2);
+        }
+
+        const offsetX = (parentHalfW + 95 + newW / 2) * dir;
+        const offsetY = (slotIdx % 2 === 0 ? -1 : 1) * Math.ceil((slotIdx + 1) / 2) * (newH + 34) - (newH + 34) / 2;
         return { x: Math.round(pc.x + offsetX - newW / 2), y: Math.round(pc.y + offsetY - newH / 2) };
+      }
+
+      function autoCreateNode(type = 'node') {
+        const b = getBoard();
+        const layer = getActiveLayer();
+        if (layer.locked) { showToast('เลเยอร์นี้ถูกล็อกอยู่'); return; }
+        pushUndo();
+
+        const parent = getSelectedAttachable();
+        const isWb = type === 'whiteboard';
+        const w = isWb ? 300 : 175;
+        const h = isWb ? 200 : 54;
+
+        let x, y, color, level = 0, paletteIdx = 0;
+        if (parent) {
+          const pos = computeNextBranchPosition(parent, w, h);
+          x = pos.x; y = pos.y;
+          const hInfo = resolveHierarchyInfo(parent);
+          paletteIdx = hInfo.paletteIdx;
+          level = hInfo.level + 1;
+          if (autoColorEnabled) {
+            const pal = HIERARCHY_PALETTES[paletteIdx % HIERARCHY_PALETTES.length];
+            color = pal[level % pal.length];
+          } else {
+            color = brushColor;
+          }
+        } else {
+          const center = screenToWorld(window.innerWidth / 2, window.innerHeight / 2);
+          const jitter = (b.items.length % 5) * 22;
+          x = Math.round(center.x - w / 2 + jitter);
+          y = Math.round(center.y - h / 2 + jitter);
+          level = 0;
+          if (autoColorEnabled) {
+            paletteIdx = (b.colorCursor || 0) % HIERARCHY_PALETTES.length;
+            b.colorCursor = (b.colorCursor || 0) + 1;
+            color = HIERARCHY_PALETTES[paletteIdx][0];
+          } else {
+            color = brushColor;
+          }
+        }
+
+        const newItem = isWb
+          ? { id: uid(), type: 'whiteboard', layerId: layer.id, x, y, w, h, text: 'ไวท์บอร์ดใหม่', color, level, paletteIdx, bg: 'dots', strokes: [] }
+          : { id: uid(), type: 'node', layerId: layer.id, x, y, w, h, text: parent ? 'หัวข้อย่อยใหม่' : 'หัวข้อหลักใหม่', color, level, paletteIdx };
+
+        b.items.push(newItem);
+        if (parent) {
+          // เส้นเชื่อมใช้สีของโหนดลูก (Lv.1 -> Lv.2 จะได้สีตามลำดับชั้นชัดเจน)
+          b.items.push({ id: uid(), type: 'connector', layerId: layer.id, fromId: parent.id, toId: newItem.id, color, width: 2.5, dashed: false, arrow: 'end', label: '' });
+        }
+
+        selectOnly(newItem.id);
+        setTool('select');
+        renderAll();
+        markSaving();
+        showToast(parent ? (isWb ? `แตกแขนงไวท์บอร์ด (ชั้นที่ ${level})` : `แตกแขนงโหนดย่อย (ชั้นที่ ${level})`) : (isWb ? 'สร้างไวท์บอร์ดใหม่แล้ว' : 'สร้างหัวข้อหลักชุดสีใหม่แล้ว'));
       }
 
       function autoCreateNode(type = 'node') {
@@ -1683,18 +1788,21 @@
         if (sel && sel.type === 'connector') { splitConnectorWithJunction(sel); return; }
         pushUndo();
         const parent = getSelectedAttachable();
-        let x, y, color;
+        let x, y, color, level = 0, paletteIdx = 0;
         if (parent) {
           const pc = getAnchorCenter(parent);
           x = Math.round(pc.x + (parent.w ? parent.w / 2 : 12) + 85);
           y = Math.round(pc.y);
-          color = parent.color || '#facc15';
+          const hInfo = resolveHierarchyInfo(parent);
+          paletteIdx = hInfo.paletteIdx;
+          level = hInfo.level + 1;
+          color = autoColorEnabled ? HIERARCHY_PALETTES[paletteIdx % HIERARCHY_PALETTES.length][level % HIERARCHY_PALETTES[0].length] : brushColor;
         } else {
           const c = screenToWorld(window.innerWidth / 2, window.innerHeight / 2);
           x = Math.round(c.x); y = Math.round(c.y);
           color = '#facc15';
         }
-        const j = { id: uid(), type: 'junction', layerId: layer.id, x, y, color };
+        const j = { id: uid(), type: 'junction', layerId: layer.id, x, y, color, level, paletteIdx };
         b.items.push(j);
         if (parent) {
           b.items.push({ id: uid(), type: 'connector', layerId: layer.id, fromId: parent.id, toId: j.id, color, width: 2.5, dashed: false, arrow: 'none', label: '' });
@@ -2883,7 +2991,7 @@
 
       toggleAutoColorEl.addEventListener('change', (e) => {
         autoColorEnabled = e.target.checked;
-        showToast(autoColorEnabled ? 'เปิดสุ่มสีอัตโนมัติสำหรับเรื่องใหม่' : 'ปิดสุ่มสีอัตโนมัติ (ใช้สีปัจจุบัน)');
+        showToast(autoColorEnabled ? 'เปิดไล่สีอัตโนมัติตามลำดับชั้น (Hierarchy)' : 'ปิดไล่สีอัตโนมัติ (ใช้สีปัจจุบัน)');
       });
 
       sliderWidthEl.addEventListener('input', (e) => {
