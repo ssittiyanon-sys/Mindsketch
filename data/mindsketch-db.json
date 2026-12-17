@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797479305919,
+      "updatedAt": 1797479320573,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -5937,10 +5937,10 @@
           "id": "id_gkbychi7rk9z",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1761,
-          "y": -275,
-          "w": 119,
-          "h": 77,
+          "x": -1812,
+          "y": -270,
+          "w": 232,
+          "h": 42,
           "text": "#rad { border: 1px solid blue; }",
           "color": "#06b6d4",
           "textAlign": "left"
