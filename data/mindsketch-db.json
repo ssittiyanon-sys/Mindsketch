@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797481728357,
+      "updatedAt": 1797481735245,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -6610,29 +6610,6 @@
           "label": ""
         },
         {
-          "id": "id_ss4ax3k422hk",
-          "type": "node",
-          "layerId": "layer_main",
-          "x": -1713,
-          "y": -3546,
-          "w": 190,
-          "h": 56,
-          "text": "หัวข้อย่อยใหม่",
-          "color": "#38bdf8"
-        },
-        {
-          "id": "id_kqj002jh22hk",
-          "type": "connector",
-          "layerId": "layer_main",
-          "fromId": "id_dzyh2h7pznkc",
-          "toId": "id_ss4ax3k422hk",
-          "color": "#38bdf8",
-          "width": 2.5,
-          "dashed": false,
-          "arrow": "end",
-          "label": ""
-        },
-        {
           "id": "id_r11yn30g5ytx",
           "type": "node",
           "layerId": "layer_main",
@@ -6682,11 +6659,11 @@
           "id": "id_5cm3kla07fko",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1328,
-          "y": -3295,
+          "x": -1331,
+          "y": -3291,
           "w": 190,
           "h": 56,
-          "text": "หัวข้อย่อยใหม่",
+          "text": "Control the box model",
           "color": "#38bdf8"
         },
         {
