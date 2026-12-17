@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797479352794,
+      "updatedAt": 1797479369620,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -5919,7 +5919,8 @@
           "w": 190,
           "h": 56,
           "text": "<div id=\"rad\"></div>",
-          "color": "#06b6d4"
+          "color": "#06b6d4",
+          "textAlign": "left"
         },
         {
           "id": "id_rbne94gqrh4c",
@@ -5961,7 +5962,7 @@
           "id": "id_nwxe9y2zsap0",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1467,
+          "x": -1487,
           "y": -413,
           "w": 190,
           "h": 122,
@@ -5985,12 +5986,13 @@
           "id": "id_m51jk334sncu",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1801,
-          "y": -406,
+          "x": -1810,
+          "y": -372,
           "w": 190,
           "h": 56,
           "text": ".my-class { color: red; }",
-          "color": "#06b6d4"
+          "color": "#06b6d4",
+          "textAlign": "left"
         },
         {
           "id": "id_eqy3x9o8sncu",
