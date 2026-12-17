@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797480492851,
+      "updatedAt": 1797480502179,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -6491,6 +6491,29 @@
           "dashed": false,
           "arrow": "both",
           "label": "Pseudo-elements aren't limited to inserting content"
+        },
+        {
+          "id": "id_at0owpqeh9su",
+          "type": "node",
+          "layerId": "layer_main",
+          "x": -1934,
+          "y": 79,
+          "w": 190,
+          "h": 56,
+          "text": "หัวข้อย่อยใหม่",
+          "color": "#06b6d4"
+        },
+        {
+          "id": "id_6i9zp2d9h9su",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_9314kg9aeiup",
+          "toId": "id_at0owpqeh9su",
+          "color": "#06b6d4",
+          "width": 2.5,
+          "dashed": false,
+          "arrow": "end",
+          "label": ""
         }
       ]
     },
