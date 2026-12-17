@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797479766479,
+      "updatedAt": 1797479776883,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -6219,11 +6219,11 @@
           "id": "id_8efd8c2s1j1k",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1797,
-          "y": 409,
-          "w": 190,
-          "h": 56,
-          "text": "หัวข้อย่อยใหม่",
+          "x": -1810,
+          "y": 415,
+          "w": 221,
+          "h": 42,
+          "text": "[href$='.com'] { color: blue; }",
           "color": "#06b6d4"
         },
         {
