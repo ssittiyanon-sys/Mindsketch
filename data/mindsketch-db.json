@@ -5783,8 +5783,8 @@
           "layerId": "layer_main",
           "x": -1430,
           "y": -201,
-          "w": 190,
-          "h": 63,
+          "w": 246,
+          "h": 42,
           "text": "<div data-type=\"primary\"></div>",
           "color": "#06b6d4",
           "textAlign": "left"
