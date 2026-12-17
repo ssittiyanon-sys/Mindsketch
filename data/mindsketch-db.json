@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797478501162,
+      "updatedAt": 1797478524070,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -5446,9 +5446,9 @@
           "layerId": "layer_main",
           "x": -1014,
           "y": -656,
-          "w": 190,
-          "h": 142,
-          "text": "ทุกแท็กคือกล่อง 4 ชั้นจากในออกนอก: Content → Padding (ช่องว่างในกรอบ) → Border (เส้นขอบ) → Margin (ช่องว่างนอกกรอบ)",
+          "w": 263,
+          "h": 60,
+          "text": "ทุกแท็กคือกล่อง 4 ชั้นจากในออกนอก",
           "color": "#06b6d4"
         },
         {
@@ -5457,6 +5457,29 @@
           "layerId": "layer_main",
           "fromId": "id_dz7ysdz1",
           "toId": "id_thhedewl8wce",
+          "color": "#06b6d4",
+          "width": 2.5,
+          "dashed": false,
+          "arrow": "end",
+          "label": ""
+        },
+        {
+          "id": "id_xtm37h90avyr",
+          "type": "node",
+          "layerId": "layer_main",
+          "x": -1282,
+          "y": -746,
+          "w": 190,
+          "h": 56,
+          "text": "หัวข้อย่อยใหม่",
+          "color": "#06b6d4"
+        },
+        {
+          "id": "id_uzgx5yd6avyr",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_thhedewl8wce",
+          "toId": "id_xtm37h90avyr",
           "color": "#06b6d4",
           "width": 2.5,
           "dashed": false,
