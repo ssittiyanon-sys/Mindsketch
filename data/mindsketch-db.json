@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797480039066,
+      "updatedAt": 1797480046339,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -6271,7 +6271,7 @@
           "y": -881,
           "w": 190,
           "h": 56,
-          "text": "หัวข้อย่อยใหม่",
+          "text": "Complex selectors",
           "color": "#06b6d4"
         },
         {
@@ -6294,7 +6294,7 @@
           "y": -800,
           "w": 190,
           "h": 56,
-          "text": "หัวข้อย่อยใหม่",
+          "text": "Compound selectors",
           "color": "#06b6d4"
         },
         {
