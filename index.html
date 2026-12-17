@@ -90,6 +90,17 @@
     }
     #html-world { z-index: 3; }
 
+    /* Marquee Selection Rectangle */
+    #marquee-box {
+      position: fixed;
+      border: 1.5px dashed #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+      border-radius: 6px;
+      pointer-events: none;
+      z-index: 25;
+      display: none;
+    }
+
     /* Glassmorphic UI */
     .glass-panel {
       background: var(--glass-bg);
@@ -150,7 +161,7 @@
       border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
-      color: #ffffff;
+      color: #0b1120;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -160,12 +171,6 @@
       white-space: nowrap;
     }
     .zone-header:active { cursor: grabbing; }
-    .zone-title-text { outline: none; }
-    .zone-box.editing .zone-title-text {
-      user-select: text;
-      -webkit-user-select: text;
-      cursor: text;
-    }
     .zone-box .resize-handle {
       pointer-events: auto;
       display: block;
@@ -188,7 +193,7 @@
       align-items: center;
       justify-content: center;
       pointer-events: auto;
-      transition: box-shadow 0.15s ease, transform 0.12s ease;
+      transition: box-shadow 0.15s ease;
     }
     #viewport.bg-light-paper .concept-node {
       background: rgba(255, 255, 255, 0.96);
@@ -352,10 +357,18 @@
     }
     .selected .resize-handle { display: block; }
 
-    /* SVG Interactive Connector Hit Paths & Neural Pulse */
+    /* SVG Interactive Paths & Group Box */
     .conn-hit {
       pointer-events: stroke;
       cursor: pointer;
+    }
+    .vec-hit {
+      pointer-events: stroke;
+      cursor: move;
+    }
+    .group-drag-box {
+      pointer-events: all;
+      cursor: move;
     }
     .conn-glow {
       filter: drop-shadow(0 0 6px currentColor);
@@ -460,6 +473,7 @@
       <g id="world-group"></g>
     </svg>
     <div id="html-world"></div>
+    <div id="marquee-box"></div>
   </div>
 
   <!-- Top Floating Studio Header -->
@@ -530,10 +544,9 @@
     </div>
   </header>
 
-  <!-- Top-Center Quick Auto-Spawn & Neural Contextual Bar -->
+  <!-- Top-Center Quick Auto-Spawn & Multi-Select Contextual Bar -->
   <div id="quick-action-bar" class="fixed top-[66px] left-1/2 -translate-x-1/2 z-30 max-w-[92vw]">
     <div class="glass-panel rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-      <!-- Always-accessible Auto-Spawn Buttons -->
       <button id="btn-auto-node" title="สร้างโหนดอัตโนมัติ / แตกกิ่งจากโหนดที่เลือก (Tab)" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold transition shrink-0">
         <span>+ โหนด</span>
         <kbd class="hidden sm:inline text-[10px] opacity-70 bg-black/30 px-1 rounded">Tab</kbd>
@@ -548,8 +561,11 @@
         <span>◉ จุดตัด</span>
       </button>
 
-      <!-- Contextual Controls (shown when an item is selected) -->
+      <!-- Contextual Controls -->
       <div id="sel-divider" class="hidden h-4 w-px bg-white/15 mx-0.5 shrink-0"></div>
+
+      <!-- Multi-select Count Badge -->
+      <span id="sel-count-badge" class="hidden px-2 py-1 rounded-lg bg-sky-500/20 text-sky-200 text-[11px] font-semibold shrink-0"></span>
 
       <!-- Connector-specific controls -->
       <div id="conn-controls" class="hidden items-center gap-1 shrink-0">
@@ -559,17 +575,18 @@
         <button id="btn-conn-label" title="เพิ่ม/แก้ป้ายข้อความบนเส้นเชื่อม" class="px-2 py-1 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-gray-200 transition">✎ ป้ายเส้น</button>
       </div>
 
-      <!-- Node/Zone/Image generic controls -->
+      <!-- Item / Group generic controls -->
       <div id="item-controls" class="hidden items-center gap-1 shrink-0">
-        <button id="btn-sel-duplicate" title="ทำสำเนา (Ctrl+D)" class="px-2 py-1 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-gray-200 transition">สำเนา</button>
-        <button id="btn-sel-delete" title="ลบที่เลือก (Delete)" class="px-2 py-1 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-xs text-rose-300 transition">ลบ</button>
+        <button id="btn-wrap-zone" title="สร้างโซนกลุ่มครอบวัตถุทั้งหมดที่เลือกไว้" class="hidden px-2 py-1 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 text-xs text-emerald-200 font-semibold transition">▭ ครอบโซน</button>
+        <button id="btn-sel-duplicate" title="ทำสำเนาทั้งหมดที่เลือก (Ctrl+D)" class="px-2 py-1 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-gray-200 transition">สำเนา</button>
+        <button id="btn-sel-delete" title="ลบทั้งหมดที่เลือก (Delete)" class="px-2 py-1 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-xs text-rose-300 transition">ลบ</button>
       </div>
     </div>
   </div>
 
   <!-- Left Floating Vertical Concepts Toolkit Dock -->
   <nav id="tool-dock" class="fixed left-3 top-1/2 -translate-y-1/2 z-30 glass-panel rounded-2xl p-1.5 flex flex-col gap-1 max-h-[74vh] overflow-y-auto no-scrollbar">
-    <button data-tool="select" title="เลือก / ลากย้าย / ดับเบิลคลิกแก้ไข (V)" class="tool-btn active p-2.5 rounded-xl text-gray-300 hover:bg-white/10 border border-transparent transition">
+    <button data-tool="select" title="เลือกเดี่ยว / ลากกรอบคลุมเลือกกลุ่ม (V)" class="tool-btn active p-2.5 rounded-xl text-gray-300 hover:bg-white/10 border border-transparent transition">
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
     </button>
     <button data-tool="hand" title="มือเลื่อนกระดาน (H หรือกด Space ค้าง)" class="tool-btn p-2.5 rounded-xl text-gray-300 hover:bg-white/10 border border-transparent transition">
@@ -624,12 +641,15 @@
   <aside id="right-panel" class="fixed right-3 top-[68px] z-30 w-64 max-h-[75vh] overflow-y-auto glass-panel rounded-2xl p-3.5 space-y-4 transition-all duration-200 hidden lg:block">
     <!-- Colors & Auto-Color Toggle -->
     <div class="space-y-2">
-      <div class="flex items-center justify-between">
-        <span class="text-[11px] font-semibold text-gray-400">สี (เปลี่ยนสีวัตถุที่เลือกได้)</span>
-        <label class="flex items-center gap-1 text-[10px] text-sky-300 cursor-pointer">
-          <span>เลือกเอง</span>
-          <input id="custom-color-picker" type="color" value="#38bdf8" class="w-4 h-4 rounded cursor-pointer bg-transparent border-0" />
-        </label>
+      <div class="flex items-center justify-between gap-1">
+        <span class="text-[11px] font-semibold text-gray-400">สี & สไตล์วัตถุ</span>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-random-color" title="สุ่มสีทันทีให้ปากกาหรือกลุ่มที่เลือก" class="px-1.5 py-0.5 rounded-md bg-white/10 hover:bg-white/15 text-[10px] text-amber-300 font-medium transition">🎲 สุ่มสี</button>
+          <label class="flex items-center gap-1 text-[10px] text-sky-300 cursor-pointer">
+            <span>เลือกเอง</span>
+            <input id="custom-color-picker" type="color" value="#38bdf8" class="w-4 h-4 rounded cursor-pointer bg-transparent border-0" />
+          </label>
+        </div>
       </div>
       <div id="color-swatches" class="grid grid-cols-6 gap-1.5"></div>
       <label class="flex items-center justify-between pt-1 text-[11px] text-gray-300 cursor-pointer">
@@ -640,8 +660,13 @@
 
     <!-- Brush & Stroke Controls -->
     <div class="space-y-2.5 border-t border-white/10 pt-3">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-semibold text-gray-400">ปรับแต่งเส้น (ใช้กับที่เลือกได้)</span>
+        <button id="btn-reset-defaults" title="รีเซ็ตขนาดเส้น ความทึบแสง ความเรียบ และรูปแบบเส้นกลับเป็นค่าเริ่มต้น" class="px-2 py-0.5 rounded-md bg-rose-500/15 hover:bg-rose-500/25 text-[10px] text-rose-300 font-medium transition">↺ รีเซ็ต</button>
+      </div>
+
       <div class="flex items-center justify-between text-[11px]">
-        <span class="text-gray-400">ขนาดเส้น</span>
+        <span class="text-gray-400">ขนาดเส้น / ขอบ</span>
         <span id="width-val" class="text-sky-300 font-semibold">3 px</span>
       </div>
       <input id="slider-width" type="range" min="1" max="32" value="3" class="w-full accent-sky-400 cursor-pointer" />
@@ -773,16 +798,16 @@
         <button id="help-close" class="p-1.5 rounded-lg text-gray-400 hover:bg-white/10">✕</button>
       </div>
       <div class="space-y-2 text-xs text-gray-300">
-        <div class="flex justify-between py-1 border-b border-white/5"><span>แตกแขนงโหนดย่อยอัตโนมัติ (สีตามสาย)</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-sky-300">Tab</kbd></div>
-        <div class="flex justify-between py-1 border-b border-white/5"><span>แตกแขนงไวท์บอร์ดอัตโนมัติ</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-purple-300">Shift + Tab</kbd></div>
+        <div class="flex justify-between py-1 border-b border-white/5"><span>ลากกรอบคลุมเลือกกลุ่ม (โหนด + เส้นวาด)</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-sky-300">ลากบนพื้นว่าง (V)</kbd></div>
+        <div class="flex justify-between py-1 border-b border-white/5"><span>เลือกเพิ่ม/ลดทีละชิ้น</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-sky-300">Shift + คลิก</kbd></div>
+        <div class="flex justify-between py-1 border-b border-white/5"><span>เลื่อนกระดาน (Pan)</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-gray-200">Space + ลาก / มือ (H)</kbd></div>
+        <div class="flex justify-between py-1 border-b border-white/5"><span>แตกแขนงโหนดย่อย / ไวท์บอร์ด</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-purple-300">Tab / Shift+Tab</kbd></div>
         <div class="flex justify-between py-1 border-b border-white/5"><span>สร้างโซนกลุ่ม / จุดตัดเชื่อมเส้น</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-emerald-300">G / J</kbd></div>
         <div class="flex justify-between py-1 border-b border-white/5"><span>ลากเส้นล็อกข้ามโหนด / จุดตัด</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-amber-300">C</kbd></div>
         <div class="flex justify-between py-1 border-b border-white/5"><span>ปากกา / ดินสอ / ไฮไลท์ / เส้นประ / ยางลบ</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-gray-200">P / B / M / D / E</kbd></div>
-        <div class="flex justify-between py-1 border-b border-white/5"><span>วางรูปภาพจากคลิปบอร์ด</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-sky-300">Ctrl + V</kbd></div>
+        <div class="flex justify-between py-1 border-b border-white/5"><span>วางรูปภาพจากคลิปบอร์ด / ทำสำเนา</span><kbd class="px-2 py-0.5 rounded bg-white/10 text-sky-300">Ctrl+V / Ctrl+D</kbd></div>
         <p class="text-gray-400 pt-2 leading-relaxed">
-          • <b>ระบบล็อกเส้นเชื่อม (Synapse Lock):</b> เส้นที่ลากเชื่อมระหว่าง โหนด, ไวท์บอร์ด และ จุดตัด จะยึดติดขอบวัตถุเสมอไม่ว่าจะลากย้ายไปที่ไหน<br/>
-          • <b>จุดตัดกลางเส้น (Junction):</b> คลิกที่เส้นเชื่อมใดก็ได้แล้วกด <b>✂ เพิ่มจุดตัดกลางเส้น</b> เพื่อสร้างจุดแยกแล้วโยงแตกแขนงไปโหนดอื่นต่อได้เหมือนระบบประสาท<br/>
-          • <b>จัดกลุ่มโซน (Zone):</b> ลากหัวข้อของโซนเพื่อย้ายทุกโหนด ไวท์บอร์ด และเส้นวาดที่อยู่ข้างในไปด้วยกันทั้งหมด!
+          • <b>ระบบเลือกกลุ่ม (Group Select):</b> ในโหมดเลือก (V) ลากกรอบสี่เหลี่ยมคลุมทั้งโหนดและเส้นวาดอิสระ จากนั้นลากย้ายพร้อมกัน ปรับสี/ความหนา/ความเรียบเส้นทีเดียวทั้งหมด หรือกด <b>▭ ครอบโซน</b> เพื่อจัดกลุ่มได้ทันที!
         </p>
       </div>
     </div>
@@ -807,11 +832,11 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
         <div class="space-y-1">
           <label class="text-gray-300 font-medium">GitHub Username (Owner)</label>
-          <input id="gh-owner" type="text" placeholder="เช่น somchai-dev" class="w-full bg-white/5 border border-white/15 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
+          <input id="gh-owner" type="text" placeholder="เช่น ssittiyanon-sys" class="w-full bg-white/5 border border-white/15 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
         </div>
         <div class="space-y-1">
           <label class="text-gray-300 font-medium">Repository Name (แนะนำ Private)</label>
-          <input id="gh-repo" type="text" placeholder="เช่น mindsketch-data" class="w-full bg-white/5 border border-white/15 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
+          <input id="gh-repo" type="text" placeholder="เช่น Mindsketch" class="w-full bg-white/5 border border-white/15 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
         </div>
         <div class="space-y-1">
           <label class="text-gray-300 font-medium">Branch</label>
@@ -873,7 +898,7 @@
 
       const uid = () => 'id_' + Math.random().toString(36).slice(2, 10);
 
-      // Starter Board: Neural Brainstorm with Zones, Embedded Whiteboard, Junction & Locked Arrows
+      // Starter Board
       function createStarterNeuralBoard() {
         const lMain = 'layer_main', lSketch = 'layer_sketch';
         const nCore = 'n_core', nSql = 'n_sql', nJoin = 'n_join', nWb = 'n_wb', jHub = 'j_hub', nAi = 'n_ai', nOpt = 'n_opt';
@@ -889,19 +914,12 @@
             { id: lSketch, name: 'เส้นวาดอิสระ (Sketch)', visible: true, locked: false }
           ],
           items: [
-            // Labeled Zones (Dragging header moves everything inside!)
             { id: uid(), type: 'zone', layerId: lMain, x: -470, y: -230, w: 460, h: 460, title: 'โซน 1: โครงสร้างฐานข้อมูลหลัก', color: '#38bdf8' },
             { id: uid(), type: 'zone', layerId: lMain, x: 110, y: -230, w: 460, h: 460, title: 'โซน 2: การประยุกต์ & สเก็ตช์ไอเดีย', color: '#a855f7' },
-
-            // Nodes
             { id: nCore, type: 'node', layerId: lMain, x: -245, y: -35, w: 195, h: 64, text: 'SQL Neural Hub\n(ศูนย์กลางความรู้)', color: '#38bdf8' },
             { id: nSql, type: 'node', layerId: lMain, x: -445, y: -155, w: 165, h: 52, text: 'SELECT & Filter', color: '#38bdf8' },
             { id: nJoin, type: 'node', layerId: lMain, x: -445, y: 115, w: 165, h: 52, text: 'JOIN & Subquery', color: '#22d3ee' },
-
-            // Neural Junction (จุดตัดเชื่อมหลายแขนง)
             { id: jHub, type: 'junction', layerId: lMain, x: 55, y: -3, color: '#facc15' },
-
-            // Right-side Nodes + Embedded Whiteboard
             { id: nOpt, type: 'node', layerId: lMain, x: 150, y: -175, w: 185, h: 52, text: 'Indexing & Speed', color: '#facc15' },
             { id: nAi, type: 'node', layerId: lMain, x: 365, y: -175, w: 175, h: 52, text: 'AI Query Agent', color: '#34d399' },
             {
@@ -913,8 +931,6 @@
                 { id: uid(), tool: 'circle', color: '#a855f7', width: 5, points: [{ x: 495, y: 140 }, { x: 690, y: 310 }] }
               ]
             },
-
-            // Locked Connectors (with arrowheads & labels)
             { id: uid(), type: 'connector', layerId: lMain, fromId: nCore, toId: nSql, color: '#38bdf8', width: 2.5, dashed: false, arrow: 'end', label: '' },
             { id: uid(), type: 'connector', layerId: lMain, fromId: nCore, toId: nJoin, color: '#22d3ee', width: 2.5, dashed: false, arrow: 'both', label: 'เชื่อมตาราง' },
             { id: uid(), type: 'connector', layerId: lMain, fromId: nCore, toId: jHub, color: '#facc15', width: 3, dashed: false, arrow: 'none', label: 'ส่งต่อ' },
@@ -939,7 +955,7 @@
         };
       }
 
-      // App State
+      // ================= APP STATE =================
       let boards = [];
       let currentBoardId = null;
       let activeTool = 'select';
@@ -951,7 +967,10 @@
       let brushDashed = false;
       let autoColorEnabled = true;
 
-      let selectedItemId = null;
+      // Multi-Selection State
+      let selectedItemIds = new Set();
+      let marqueeState = null; // { startX, startY, curX, curY, additive }
+
       let undoStack = [];
       let redoStack = [];
       let saveTimer = null;
@@ -967,7 +986,7 @@
       let pinchStart = { dist: 0, scale: 1, midX: 0, midY: 0, vx: 0, vy: 0 };
       let panState = null;
       let drawState = null;
-      let connectState = null; // { fromId, curX, curY }
+      let connectState = null;
 
       // Fullscreen Whiteboard Modal state
       let modalWbId = null;
@@ -976,11 +995,12 @@
       let modalWidth = 4;
       let modalDrawing = null;
 
-      // DOM
+      // DOM References
       const viewportEl = document.getElementById('viewport');
       const zonesWorld = document.getElementById('zones-world');
       const worldGroup = document.getElementById('world-group');
       const htmlWorld = document.getElementById('html-world');
+      const marqueeEl = document.getElementById('marquee-box');
       const sidebarEl = document.getElementById('sidebar');
       const sidebarBackdrop = document.getElementById('sidebar-backdrop');
       const boardListEl = document.getElementById('board-list');
@@ -994,6 +1014,104 @@
       const neuralStatsText = document.getElementById('neural-stats-text');
       const toastEl = document.getElementById('toast');
 
+      // Selection Helpers
+      function getPrimarySelectedId() {
+        if (selectedItemIds.size === 0) return null;
+        return Array.from(selectedItemIds)[0];
+      }
+      function getSelectedItems() {
+        const b = getBoard();
+        if (!b || selectedItemIds.size === 0) return [];
+        return b.items.filter(it => selectedItemIds.has(it.id));
+      }
+      function selectOnly(id) {
+        selectedItemIds.clear();
+        if (id) selectedItemIds.add(id);
+      }
+
+      // Bounding Box Helpers (for Marquee & Group Bounding Box)
+      function getItemBounds(it) {
+        if (['node', 'whiteboard', 'image', 'zone'].includes(it.type)) {
+          return { x1: it.x, y1: it.y, x2: it.x + it.w, y2: it.y + it.h };
+        }
+        if (it.type === 'junction') {
+          return { x1: it.x - 12, y1: it.y - 12, x2: it.x + 12, y2: it.y + 12 };
+        }
+        if (it.type === 'shape') {
+          return { x1: Math.min(it.x1, it.x2), y1: Math.min(it.y1, it.y2), x2: Math.max(it.x1, it.x2), y2: Math.max(it.y1, it.y2) };
+        }
+        if (it.type === 'stroke' && it.points?.length) {
+          let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+          for (const p of it.points) {
+            if (p.x < x1) x1 = p.x;
+            if (p.y < y1) y1 = p.y;
+            if (p.x > x2) x2 = p.x;
+            if (p.y > y2) y2 = p.y;
+          }
+          const pad = Math.max(4, (it.width || 3) / 2);
+          return { x1: x1 - pad, y1: y1 - pad, x2: x2 + pad, y2: y2 + pad };
+        }
+        return null;
+      }
+
+      function rectsIntersect(a, b) {
+        return !(a.x2 < b.x1 || a.x1 > b.x2 || a.y2 < b.y1 || a.y1 > b.y2);
+      }
+
+      // Unified Group Drag Handler (Moves ALL selected nodes, whiteboards, junctions, images, strokes, shapes together!)
+      function startGroupDrag(e, clickedId) {
+        const b = getBoard();
+        if (e.shiftKey) {
+          if (selectedItemIds.has(clickedId)) selectedItemIds.delete(clickedId);
+          else selectedItemIds.add(clickedId);
+          renderAll();
+          return;
+        }
+        if (!selectedItemIds.has(clickedId)) {
+          selectOnly(clickedId);
+          renderAll();
+        }
+
+        const lockedLayerIds = new Set(b.layers.filter(l => l.locked).map(l => l.id));
+        const movable = getSelectedItems().filter(it => it.type !== 'connector' && !lockedLayerIds.has(it.layerId));
+        if (movable.length === 0) return;
+
+        const startX = e.clientX, startY = e.clientY;
+        const snapshots = movable.map(it => ({
+          item: it,
+          x: it.x, y: it.y, x1: it.x1, y1: it.y1, x2: it.x2, y2: it.y2,
+          pts: it.points ? it.points.map(p => ({ x: p.x, y: p.y })) : null
+        }));
+        let moved = false;
+
+        const onMove = (ev) => {
+          const dx = (ev.clientX - startX) / view.scale;
+          const dy = (ev.clientY - startY) / view.scale;
+          if (!moved && Math.hypot(dx, dy) > 3) { pushUndo(); moved = true; }
+          if (!moved) return;
+          for (const s of snapshots) {
+            if (s.pts) {
+              s.item.points = s.pts.map(p => ({ x: p.x + dx, y: p.y + dy }));
+            } else if (s.item.type === 'shape') {
+              s.item.x1 = s.x1 + dx; s.item.y1 = s.y1 + dy;
+              s.item.x2 = s.x2 + dx; s.item.y2 = s.y2 + dy;
+            } else {
+              s.item.x = Math.round(s.x + dx);
+              s.item.y = Math.round(s.y + dy);
+            }
+          }
+          renderAll();
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          if (moved) markSaving();
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      }
+
+      // Toast & Modals
       let toastTimer = null;
       function showToast(msg) {
         toastEl.textContent = msg;
@@ -1040,7 +1158,6 @@
         return new Date(ts).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
       }
 
-      // Auto-Color Helper
       function nextAutoColor() {
         if (!autoColorEnabled) return brushColor;
         const b = getBoard();
@@ -1151,8 +1268,10 @@
         return `https://api.github.com/repos/${encodeURIComponent(cfg.owner.trim())}/${encodeURIComponent(cfg.repo.trim())}/contents/${cleanPath.split('/').map(encodeURIComponent).join('/')}`;
       }
 
-      function getGhHeaders(token = ghConfig.token) {
-        return { 'Authorization': `Bearer ${token.trim()}`, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
+      function getGhHeaders(token = ghConfig.token, includeContentType = false) {
+        const h = { 'Authorization': `Bearer ${token.trim()}`, 'Accept': 'application/vnd.github+json' };
+        if (includeContentType) h['Content-Type'] = 'application/json';
+        return h;
       }
 
       async function ghFetchRemoteFile(cfg = ghConfig) {
@@ -1160,7 +1279,25 @@
         if (res.status === 404) return { exists: false, sha: null, data: null };
         if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || `HTTP ${res.status}`);
         const json = await res.json();
-        return { exists: true, sha: json.sha, data: JSON.parse(base64ToUtf8(json.content || '')) };
+
+        let rawText = '';
+        if (json.content && json.encoding === 'base64') {
+          rawText = base64ToUtf8(json.content);
+        } else if (json.sha) {
+          const blobRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner.trim())}/${encodeURIComponent(cfg.repo.trim())}/git/blobs/${encodeURIComponent(json.sha)}`, {
+            headers: getGhHeaders(cfg.token)
+          });
+          if (blobRes.ok) {
+            const blobJson = await blobRes.json();
+            if (blobJson.content) rawText = base64ToUtf8(blobJson.content);
+          }
+        }
+
+        let parsed = null;
+        if (rawText.trim()) {
+          try { parsed = JSON.parse(rawText); } catch (e) { console.warn('Remote JSON empty/invalid:', e); }
+        }
+        return { exists: true, sha: json.sha, data: parsed };
       }
 
       async function ghPushToCloud(silent = false, retry = 0) {
@@ -1175,7 +1312,7 @@
             branch: ghConfig.branch || 'main'
           };
           if (remote.exists && remote.sha) body.sha = remote.sha;
-          const res = await fetch(getGhApiUrl(ghConfig), { method: 'PUT', headers: getGhHeaders(ghConfig.token), body: JSON.stringify(body) });
+          const res = await fetch(getGhApiUrl(ghConfig), { method: 'PUT', headers: getGhHeaders(ghConfig.token, true), body: JSON.stringify(body) });
           if ((res.status === 409 || res.status === 422) && retry < 1) return await ghPushToCloud(silent, retry + 1);
           if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || `HTTP ${res.status}`);
           setGhStatus('synced');
@@ -1193,7 +1330,7 @@
           const remote = await ghFetchRemoteFile(ghConfig);
           if (!remote.exists || !remote.data || !Array.isArray(remote.data.boards)) {
             setGhStatus('synced');
-            if (!silent) showToast('ยังไม่มีไฟล์ข้อมูลบน GitHub (กด Push เพื่อสร้างครั้งแรก)');
+            if (!silent) showToast('ไฟล์บน GitHub ยังว่างอยู่ (กด Push ↑ เพื่ออัปโหลดครั้งแรก)');
             return;
           }
           const localLatest = Math.max(0, ...boards.map(b => b.updatedAt || 0));
@@ -1288,9 +1425,8 @@
       });
       document.getElementById('btn-gh-modal-push').addEventListener('click', async () => { ghConfig = readGhInputs(); localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig)); await ghPushToCloud(false); });
       document.getElementById('btn-gh-modal-pull').addEventListener('click', async () => { ghConfig = readGhInputs(); localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig)); await ghPullFromCloud(false, false); });
-      // ================= END GITHUB SYNC =================
 
-      // Undo / Redo
+      // ================= UNDO / REDO =================
       function pushUndo() {
         const b = getBoard(); if (!b) return;
         undoStack.push(JSON.stringify({ layers: b.layers, items: b.items, activeLayerId: b.activeLayerId }));
@@ -1308,7 +1444,7 @@
         redoStack.push(JSON.stringify({ layers: b.layers, items: b.items, activeLayerId: b.activeLayerId }));
         const prev = JSON.parse(undoStack.pop());
         b.layers = prev.layers; b.items = prev.items; b.activeLayerId = prev.activeLayerId;
-        selectedItemId = null; updateUndoButtons(); renderLayers(); renderAll(); markSaving();
+        selectedItemIds.clear(); updateUndoButtons(); renderLayers(); renderAll(); markSaving();
       }
       function doRedo() {
         if (redoStack.length === 0) return;
@@ -1316,10 +1452,10 @@
         undoStack.push(JSON.stringify({ layers: b.layers, items: b.items, activeLayerId: b.activeLayerId }));
         const next = JSON.parse(redoStack.pop());
         b.layers = next.layers; b.items = next.items; b.activeLayerId = next.activeLayerId;
-        selectedItemId = null; updateUndoButtons(); renderLayers(); renderAll(); markSaving();
+        selectedItemIds.clear(); updateUndoButtons(); renderLayers(); renderAll(); markSaving();
       }
 
-      // Viewport Transforms
+      // ================= VIEWPORT TRANSFORMS =================
       function screenToWorld(cx, cy) {
         return { x: (cx - view.x) / view.scale, y: (cy - view.y) / view.scale };
       }
@@ -1339,18 +1475,10 @@
         if (!b || b.items.length === 0) { view = { x: window.innerWidth / 2, y: window.innerHeight / 2, scale: 1 }; applyViewTransform(); return; }
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
         for (const it of b.items) {
-          if (['node', 'whiteboard', 'image', 'zone'].includes(it.type)) {
-            minX = Math.min(minX, it.x); maxX = Math.max(maxX, it.x + it.w);
-            minY = Math.min(minY, it.y); maxY = Math.max(maxY, it.y + it.h);
-          } else if (it.type === 'junction') {
-            minX = Math.min(minX, it.x - 15); maxX = Math.max(maxX, it.x + 15);
-            minY = Math.min(minY, it.y - 15); maxY = Math.max(maxY, it.y + 15);
-          } else if (it.type === 'shape') {
-            minX = Math.min(minX, it.x1, it.x2); maxX = Math.max(maxX, it.x1, it.x2);
-            minY = Math.min(minY, it.y1, it.y2); maxY = Math.max(maxY, it.y1, it.y2);
-          } else if (it.type === 'stroke' && it.points) {
-            it.points.forEach(p => { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); });
-          }
+          const box = getItemBounds(it);
+          if (!box) continue;
+          minX = Math.min(minX, box.x1); maxX = Math.max(maxX, box.x2);
+          minY = Math.min(minY, box.y1); maxY = Math.max(maxY, box.y2);
         }
         if (!isFinite(minX)) { view = { x: window.innerWidth / 2, y: window.innerHeight / 2, scale: 1 }; applyViewTransform(); return; }
         const cw = Math.max(260, maxX - minX + 160), ch = Math.max(220, maxY - minY + 180);
@@ -1361,7 +1489,7 @@
         applyViewTransform();
       }
 
-      // Smart Anchor Math: locks connector cleanly onto the border of any Node, Whiteboard, or Junction
+      // ================= SMART ANCHOR & SVG BUILDERS =================
       function getAnchorCenter(it) {
         if (it.type === 'junction') return { x: it.x, y: it.y };
         return { x: it.x + it.w / 2, y: it.y + it.h / 2 };
@@ -1382,17 +1510,31 @@
         return { x: c.x + dx * t, y: c.y + dy * t };
       }
 
-      // SVG Builders
       function buildSmoothPath(points, smoothing = 50) {
         if (!points || points.length === 0) return '';
         if (points.length === 1) return `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)} L ${(points[0].x + 0.1).toFixed(1)} ${points[0].y.toFixed(1)}`;
-        if (smoothing <= 10 || points.length === 2) return points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
-        let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
-        for (let i = 1; i < points.length - 1; i++) {
-          const mx = (points[i].x + points[i + 1].x) / 2, my = (points[i].y + points[i + 1].y) / 2;
-          d += ` Q ${points[i].x.toFixed(1)} ${points[i].y.toFixed(1)}, ${mx.toFixed(1)} ${my.toFixed(1)}`;
+        if (smoothing <= 0 || points.length === 2) {
+          return points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
         }
-        const last = points[points.length - 1];
+        let pts = points.map(p => ({ x: p.x, y: p.y }));
+        const passes = Math.max(1, Math.round(smoothing / 12));
+        const factor = Math.min(0.65, (smoothing / 100) * 0.65);
+        for (let pass = 0; pass < passes; pass++) {
+          const next = [pts[0]];
+          for (let i = 1; i < pts.length - 1; i++) {
+            const avgX = (pts[i - 1].x + pts[i + 1].x) / 2;
+            const avgY = (pts[i - 1].y + pts[i + 1].y) / 2;
+            next.push({ x: pts[i].x + (avgX - pts[i].x) * factor, y: pts[i].y + (avgY - pts[i].y) * factor });
+          }
+          next.push(pts[pts.length - 1]);
+          pts = next;
+        }
+        let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+        for (let i = 1; i < pts.length - 1; i++) {
+          const mx = (pts[i].x + pts[i + 1].x) / 2, my = (pts[i].y + pts[i + 1].y) / 2;
+          d += ` Q ${pts[i].x.toFixed(1)} ${pts[i].y.toFixed(1)}, ${mx.toFixed(1)} ${my.toFixed(1)}`;
+        }
+        const last = pts[pts.length - 1];
         return d + ` L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
       }
 
@@ -1411,8 +1553,7 @@
           const w = s.tool === 'highlighter' ? s.width * 3 : s.width;
           if (s.tool === 'pen' || s.tool === 'highlighter') {
             if (!s.points?.length) return '';
-            const d = buildSmoothPath(s.points, 50);
-            return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}" />`;
+            return `<path d="${buildSmoothPath(s.points, 50)}" fill="none" stroke="${s.color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}" />`;
           }
           if (!s.points || s.points.length < 2) return '';
           const p0 = s.points[0], p1 = s.points[s.points.length - 1];
@@ -1426,8 +1567,9 @@
 
       // ================= AUTO-BRANCHING ENGINE =================
       function getSelectedAttachable() {
-        const b = getBoard();
-        const it = b.items.find(x => x.id === selectedItemId);
+        const id = getPrimarySelectedId();
+        if (!id) return null;
+        const it = getBoard().items.find(x => x.id === id);
         return (it && ['node', 'whiteboard', 'junction'].includes(it.type)) ? it : null;
       }
 
@@ -1456,7 +1598,6 @@
         if (parent) {
           const pos = computeNextBranchPosition(parent, w, h);
           x = pos.x; y = pos.y;
-          // Auto-inherit branch color for related sub-topics!
           color = parent.color || nextAutoColor();
         } else {
           const center = screenToWorld(window.innerWidth / 2, window.innerHeight / 2);
@@ -1471,16 +1612,11 @@
           : { id: uid(), type: 'node', layerId: layer.id, x, y, w, h, text: parent ? 'หัวข้อย่อยใหม่' : 'หัวข้อหลักใหม่', color };
 
         b.items.push(newItem);
-
         if (parent) {
-          b.items.push({
-            id: uid(), type: 'connector', layerId: layer.id,
-            fromId: parent.id, toId: newItem.id,
-            color, width: 2.5, dashed: false, arrow: 'end', label: ''
-          });
+          b.items.push({ id: uid(), type: 'connector', layerId: layer.id, fromId: parent.id, toId: newItem.id, color, width: 2.5, dashed: false, arrow: 'end', label: '' });
         }
 
-        selectedItemId = newItem.id;
+        selectOnly(newItem.id);
         setTool('select');
         renderAll();
         markSaving();
@@ -1500,23 +1636,51 @@
           w: 420, h: 320, title: `โซนกลุ่มข้อมูล ${b.items.filter(i => i.type === 'zone').length + 1}`, color
         };
         b.items.push(z);
-        selectedItemId = z.id;
+        selectOnly(z.id);
         setTool('select');
         renderAll();
         markSaving();
         showToast('สร้างโซนกลุ่มแล้ว ลากหัวข้อเพื่อย้ายทั้งโซนพร้อมกันได้');
       }
 
+      function wrapSelectedInZone() {
+        const b = getBoard();
+        const layer = getActiveLayer();
+        if (layer.locked) { showToast('เลเยอร์นี้ถูกล็อกอยู่'); return; }
+        const items = getSelectedItems().filter(it => it.type !== 'zone' && it.type !== 'connector');
+        if (items.length === 0) return;
+        let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+        for (const it of items) {
+          const box = getItemBounds(it);
+          if (!box) continue;
+          x1 = Math.min(x1, box.x1); y1 = Math.min(y1, box.y1);
+          x2 = Math.max(x2, box.x2); y2 = Math.max(y2, box.y2);
+        }
+        if (!isFinite(x1)) return;
+        pushUndo();
+        const pad = 36;
+        const z = {
+          id: uid(), type: 'zone', layerId: layer.id,
+          x: Math.round(x1 - pad), y: Math.round(y1 - pad - 10),
+          w: Math.max(180, Math.round(x2 - x1 + pad * 2)),
+          h: Math.max(140, Math.round(y2 - y1 + pad * 2 + 10)),
+          title: `โซนกลุ่มข้อมูล ${b.items.filter(i => i.type === 'zone').length + 1}`,
+          color: nextAutoColor()
+        };
+        b.items.push(z);
+        selectOnly(z.id);
+        renderAll();
+        markSaving();
+        showToast('ครอบโซนกลุ่มให้วัตถุทั้งหมดที่เลือกแล้ว ✓');
+      }
+
       function autoCreateJunction() {
         const b = getBoard();
         const layer = getActiveLayer();
         if (layer.locked) { showToast('เลเยอร์นี้ถูกล็อกอยู่'); return; }
-        const sel = b.items.find(x => x.id === selectedItemId);
-        // If a connector is selected, split it directly!
-        if (sel && sel.type === 'connector') {
-          splitConnectorWithJunction(sel);
-          return;
-        }
+        const selId = getPrimarySelectedId();
+        const sel = selId ? b.items.find(x => x.id === selId) : null;
+        if (sel && sel.type === 'connector') { splitConnectorWithJunction(sel); return; }
         pushUndo();
         const parent = getSelectedAttachable();
         let x, y, color;
@@ -1535,11 +1699,11 @@
         if (parent) {
           b.items.push({ id: uid(), type: 'connector', layerId: layer.id, fromId: parent.id, toId: j.id, color, width: 2.5, dashed: false, arrow: 'none', label: '' });
         }
-        selectedItemId = j.id;
+        selectOnly(j.id);
         setTool('select');
         renderAll();
         markSaving();
-        showToast('สร้างจุดตัดเชื่อมเส้นแล้ว! ใช้เครื่องมือโยงเส้น (C) ลากแตกออกไปได้หลายสาย');
+        showToast('สร้างจุดตัดเชื่อมเส้นแล้ว!');
       }
 
       function splitConnectorWithJunction(conn) {
@@ -1555,15 +1719,14 @@
           color: conn.color || '#facc15'
         };
         b.items.push(j);
-        // Replace original connector with From -> Junction and Junction -> To
         const idx = b.items.findIndex(x => x.id === conn.id);
         const c1 = { id: uid(), type: 'connector', layerId: conn.layerId, fromId: conn.fromId, toId: j.id, color: conn.color, width: conn.width, dashed: conn.dashed, arrow: conn.arrow === 'both' ? 'start' : 'none', label: conn.label || '' };
         const c2 = { id: uid(), type: 'connector', layerId: conn.layerId, fromId: j.id, toId: conn.toId, color: conn.color, width: conn.width, dashed: conn.dashed, arrow: conn.arrow === 'none' ? 'none' : 'end', label: '' };
         b.items.splice(idx, 1, c1, c2);
-        selectedItemId = j.id;
+        selectOnly(j.id);
         renderAll();
         markSaving();
-        showToast('แทรกจุดตัดกลางเส้นแล้ว! ลากย้ายหรือแตกแขนงต่อจากจุดนี้ได้เลย');
+        showToast('แทรกจุดตัดกลางเส้นแล้ว!');
       }
 
       // ================= MAIN RENDER LOOP =================
@@ -1576,12 +1739,11 @@
           if (['node', 'whiteboard', 'junction'].includes(it.type)) attachMap.set(it.id, it);
         });
 
-        // Compute neural-linked IDs when an attachable item is selected
         const linkedIds = new Set();
         const linkedConnIds = new Set();
-        if (selectedItemId && attachMap.has(selectedItemId)) {
+        if (selectedItemIds.size > 0) {
           b.items.forEach(it => {
-            if (it.type === 'connector' && (it.fromId === selectedItemId || it.toId === selectedItemId)) {
+            if (it.type === 'connector' && (selectedItemIds.has(it.fromId) || selectedItemIds.has(it.toId))) {
               linkedConnIds.add(it.id);
               linkedIds.add(it.fromId);
               linkedIds.add(it.toId);
@@ -1598,26 +1760,51 @@
           const layerItems = b.items.filter(it => it.layerId === layer.id);
 
           for (const it of layerItems) {
+            const isSel = selectedItemIds.has(it.id);
             if (it.type === 'zone') {
               zonesWorld.appendChild(createZoneEl(it, layer.locked));
             } else if (it.type === 'stroke') {
               const d = buildSmoothPath(it.points, it.smoothing ?? 50);
               const dashAttr = it.dashed ? `stroke-dasharray="${Math.max(8, it.width * 3)} ${Math.max(6, it.width * 2)}"` : '';
+              const hitW = Math.max(18, (it.width || 3) + 12);
+              svgMarkup += `<path data-vec-id="${it.id}" class="vec-hit" d="${d}" fill="none" stroke="transparent" stroke-width="${hitW}" stroke-linecap="round" stroke-linejoin="round" />`;
               svgMarkup += `<path d="${d}" fill="none" stroke="${it.color}" stroke-width="${it.width}" stroke-linecap="round" stroke-linejoin="round" opacity="${it.opacity ?? 1}" ${dashAttr} />`;
+              if (isSel) {
+                const box = getItemBounds(it);
+                if (box) {
+                  svgMarkup += `<rect x="${(box.x1 - 5).toFixed(1)}" y="${(box.y1 - 5).toFixed(1)}" width="${Math.max(16, box.x2 - box.x1 + 10).toFixed(1)}" height="${Math.max(16, box.y2 - box.y1 + 10).toFixed(1)}" rx="6" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="5 4" style="pointer-events:none" />`;
+                }
+              }
             } else if (it.type === 'shape') {
               const op = it.opacity ?? 1;
               const dashAttr = (it.dashed || it.shapeType === 'dashed-arrow') ? `stroke-dasharray="9 6"` : '';
-              if (it.shapeType === 'line') svgMarkup += `<line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="${it.color}" stroke-width="${it.width}" stroke-linecap="round" opacity="${op}" ${dashAttr} />`;
-              else if (it.shapeType === 'arrow' || it.shapeType === 'dashed-arrow') {
+              const hitW = Math.max(18, (it.width || 3) + 12);
+              if (it.shapeType === 'line') {
+                svgMarkup += `<line data-vec-id="${it.id}" class="vec-hit" x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="transparent" stroke-width="${hitW}" />`;
+                svgMarkup += `<line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="${it.color}" stroke-width="${it.width}" stroke-linecap="round" opacity="${op}" ${dashAttr} />`;
+              } else if (it.shapeType === 'arrow' || it.shapeType === 'dashed-arrow') {
+                svgMarkup += `<line data-vec-id="${it.id}" class="vec-hit" x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="transparent" stroke-width="${hitW}" />`;
                 svgMarkup += `<line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="${it.color}" stroke-width="${it.width}" stroke-linecap="round" opacity="${op}" ${dashAttr} />`;
                 svgMarkup += buildArrowhead(it.x1, it.y1, it.x2, it.y2, it.width, it.color, op);
               } else if (it.shapeType === 'rect') {
-                svgMarkup += `<rect x="${Math.min(it.x1,it.x2)}" y="${Math.min(it.y1,it.y2)}" width="${Math.abs(it.x2-it.x1)}" height="${Math.abs(it.y2-it.y1)}" rx="8" fill="none" stroke="${it.color}" stroke-width="${it.width}" opacity="${op}" ${dashAttr} />`;
+                const rx = Math.min(it.x1, it.x2), ry = Math.min(it.y1, it.y2), rw = Math.abs(it.x2 - it.x1), rh = Math.abs(it.y2 - it.y1);
+                svgMarkup += `<rect data-vec-id="${it.id}" class="vec-hit" x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="8" fill="none" stroke="transparent" stroke-width="${hitW}" />`;
+                svgMarkup += `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="8" fill="none" stroke="${it.color}" stroke-width="${it.width}" opacity="${op}" ${dashAttr} />`;
               } else if (it.shapeType === 'circle') {
-                svgMarkup += `<ellipse cx="${(it.x1+it.x2)/2}" cy="${(it.y1+it.y2)/2}" rx="${Math.abs(it.x2-it.x1)/2}" ry="${Math.abs(it.y2-it.y1)/2}" fill="none" stroke="${it.color}" stroke-width="${it.width}" opacity="${op}" ${dashAttr} />`;
+                const cx = (it.x1 + it.x2) / 2, cy = (it.y1 + it.y2) / 2, rx = Math.abs(it.x2 - it.x1) / 2, ry = Math.abs(it.y2 - it.y1) / 2;
+                svgMarkup += `<ellipse data-vec-id="${it.id}" class="vec-hit" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="transparent" stroke-width="${hitW}" />`;
+                svgMarkup += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${it.color}" stroke-width="${it.width}" opacity="${op}" ${dashAttr} />`;
               } else if (it.shapeType === 'diamond') {
                 const cx = (it.x1 + it.x2) / 2, cy = (it.y1 + it.y2) / 2;
-                svgMarkup += `<polygon points="${cx},${it.y1} ${it.x2},${cy} ${cx},${it.y2} ${it.x1},${cy}" fill="none" stroke="${it.color}" stroke-width="${it.width}" stroke-linejoin="round" opacity="${op}" ${dashAttr} />`;
+                const ptsStr = `${cx},${it.y1} ${it.x2},${cy} ${cx},${it.y2} ${it.x1},${cy}`;
+                svgMarkup += `<polygon data-vec-id="${it.id}" class="vec-hit" points="${ptsStr}" fill="none" stroke="transparent" stroke-width="${hitW}" />`;
+                svgMarkup += `<polygon points="${ptsStr}" fill="none" stroke="${it.color}" stroke-width="${it.width}" stroke-linejoin="round" opacity="${op}" ${dashAttr} />`;
+              }
+              if (isSel) {
+                const box = getItemBounds(it);
+                if (box) {
+                  svgMarkup += `<rect x="${(box.x1 - 6).toFixed(1)}" y="${(box.y1 - 6).toFixed(1)}" width="${Math.max(16, box.x2 - box.x1 + 12).toFixed(1)}" height="${Math.max(16, box.y2 - box.y1 + 12).toFixed(1)}" rx="6" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="5 4" style="pointer-events:none" />`;
+                }
               }
             } else if (it.type === 'connector') {
               const f = attachMap.get(it.fromId), t = attachMap.get(it.toId);
@@ -1629,22 +1816,21 @@
                 const c2x = p2.x - dx, c2y = p2.y;
                 const d = `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
 
-                const isSel = selectedItemId === it.id;
                 const isGlow = isSel || linkedConnIds.has(it.id);
                 const col = isSel ? '#38bdf8' : (it.color || '#38bdf8');
                 const w = (it.width || 2.5) + (isSel ? 1.2 : 0);
+                const op = it.opacity ?? 1;
                 const dashAttr = it.dashed ? `stroke-dasharray="9 6"` : (isGlow ? `stroke-dasharray="10 4"` : '');
 
-                // Invisible wide hit area for easy clicking
                 svgMarkup += `<path data-conn-id="${it.id}" class="conn-hit" d="${d}" fill="none" stroke="transparent" stroke-width="18" />`;
-                svgMarkup += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${dashAttr} class="${isGlow ? 'conn-glow' : ''}" style="color:${col}" />`;
+                svgMarkup += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" opacity="${op}" ${dashAttr} class="${isGlow ? 'conn-glow' : ''}" style="color:${col}" />`;
 
                 const arrowMode = it.arrow || 'end';
                 if (arrowMode === 'end' || arrowMode === 'both') {
-                  svgMarkup += buildArrowhead(c2x, c2y, p2.x, p2.y, w, col, 1);
+                  svgMarkup += buildArrowhead(c2x, c2y, p2.x, p2.y, w, col, op);
                 }
                 if (arrowMode === 'start' || arrowMode === 'both') {
-                  svgMarkup += buildArrowhead(c1x, c1y, p1.x, p1.y, w, col, 1);
+                  svgMarkup += buildArrowhead(c1x, c1y, p1.x, p1.y, w, col, op);
                 }
                 if (it.label) {
                   const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
@@ -1667,6 +1853,21 @@
           }
         }
 
+        // Draw unified draggable Group Bounding Box when multiple items are selected
+        if (selectedItemIds.size > 1) {
+          let gx1 = Infinity, gy1 = Infinity, gx2 = -Infinity, gy2 = -Infinity;
+          for (const it of getSelectedItems()) {
+            const box = getItemBounds(it);
+            if (!box) continue;
+            gx1 = Math.min(gx1, box.x1); gy1 = Math.min(gy1, box.y1);
+            gx2 = Math.max(gx2, box.x2); gy2 = Math.max(gy2, box.y2);
+          }
+          if (isFinite(gx1)) {
+            const pad = 14;
+            svgMarkup += `<rect id="svg-group-box" class="group-drag-box" x="${(gx1 - pad).toFixed(1)}" y="${(gy1 - pad).toFixed(1)}" width="${(gx2 - gx1 + pad * 2).toFixed(1)}" height="${(gy2 - gy1 + pad * 2).toFixed(1)}" rx="12" fill="rgba(56, 189, 248, 0.06)" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="7 5" />`;
+          }
+        }
+
         // Live connector drag preview
         if (connectState) {
           const fromIt = attachMap.get(connectState.fromId);
@@ -1679,6 +1880,17 @@
 
         worldGroup.innerHTML = svgMarkup;
 
+        // Bind drag on Group Bounding Box
+        const groupBoxEl = worldGroup.querySelector('#svg-group-box');
+        if (groupBoxEl) {
+          groupBoxEl.addEventListener('pointerdown', (e) => {
+            if (activeTool !== 'select' || spacePressed) return;
+            e.stopPropagation();
+            const firstId = getPrimarySelectedId();
+            if (firstId) startGroupDrag(e, firstId);
+          });
+        }
+
         // Bind clicks on SVG connectors
         worldGroup.querySelectorAll('.conn-hit').forEach(pathEl => {
           pathEl.addEventListener('pointerdown', (e) => {
@@ -1690,32 +1902,61 @@
               if (conn) splitConnectorWithJunction(conn);
               return;
             }
-            selectedItemId = cid;
+            if (e.shiftKey) {
+              if (selectedItemIds.has(cid)) selectedItemIds.delete(cid);
+              else selectedItemIds.add(cid);
+            } else {
+              selectOnly(cid);
+            }
             renderAll();
           });
         });
 
+        // Bind select & group-drag on Freehand Strokes & Shapes
+        worldGroup.querySelectorAll('.vec-hit').forEach(vecEl => {
+          vecEl.addEventListener('pointerdown', (e) => {
+            if (activeTool !== 'select' || spacePressed) return;
+            e.stopPropagation();
+            const vid = vecEl.getAttribute('data-vec-id');
+            startGroupDrag(e, vid);
+          });
+        });
+
         updateContextualToolbar();
+        syncRightPanelUI();
         updateNeuralStats();
       }
 
       function updateContextualToolbar() {
-        const b = getBoard();
-        const sel = b.items.find(x => x.id === selectedItemId);
+        const selItems = getSelectedItems();
         const selDiv = document.getElementById('sel-divider');
+        const countBadge = document.getElementById('sel-count-badge');
         const connCtrl = document.getElementById('conn-controls');
         const itemCtrl = document.getElementById('item-controls');
+        const wrapZoneBtn = document.getElementById('btn-wrap-zone');
 
-        if (!sel) {
+        if (selItems.length === 0) {
           selDiv.classList.add('hidden');
+          countBadge.classList.add('hidden');
           connCtrl.classList.add('hidden'); connCtrl.classList.remove('flex');
           itemCtrl.classList.add('hidden'); itemCtrl.classList.remove('flex');
           return;
         }
+
         selDiv.classList.remove('hidden');
         itemCtrl.classList.remove('hidden'); itemCtrl.classList.add('flex');
 
-        if (sel.type === 'connector') {
+        if (selItems.length > 1) {
+          countBadge.textContent = `เลือกกลุ่ม ${selItems.length} รายการ`;
+          countBadge.classList.remove('hidden');
+          wrapZoneBtn.classList.remove('hidden');
+        } else {
+          countBadge.classList.add('hidden');
+          wrapZoneBtn.classList.add('hidden');
+        }
+
+        if (selItems.length === 1 && selItems[0].type === 'connector') {
+          const sel = selItems[0];
           connCtrl.classList.remove('hidden'); connCtrl.classList.add('flex');
           const arrowLabels = { end: 'ลูกศร: →', both: 'ลูกศร: ↔', none: 'ลูกศร: —', start: 'ลูกศร: ←' };
           document.getElementById('btn-conn-arrow').textContent = arrowLabels[sel.arrow || 'end'];
@@ -1737,13 +1978,16 @@
       function createZoneEl(it, locked) {
         const el = document.createElement('div');
         el.dataset.itemId = it.id;
-        el.className = `zone-box ${selectedItemId === it.id ? 'selected' : ''}`;
+        el.className = `zone-box ${selectedItemIds.has(it.id) ? 'selected' : ''}`;
         el.style.left = `${it.x}px`;
         el.style.top = `${it.y}px`;
         el.style.width = `${it.w}px`;
         el.style.height = `${it.h}px`;
         el.style.borderColor = `${it.color || '#38bdf8'}88`;
         el.style.backgroundColor = `${it.color || '#38bdf8'}0d`;
+        el.style.borderWidth = `${it.width || 2}px`;
+        el.style.borderStyle = it.dashed === false ? 'solid' : 'dashed';
+        el.style.opacity = it.opacity ?? 1;
 
         const header = document.createElement('div');
         header.className = 'zone-header';
@@ -1755,34 +1999,26 @@
         header.appendChild(titleSpan);
         el.appendChild(header);
 
-        // Drag zone header -> Moves Zone + ALL items inside the zone!
         header.addEventListener('pointerdown', (e) => {
-          if (spacePressed || el.classList.contains('editing')) return;
+          if (spacePressed) return;
           e.stopPropagation();
-          selectedItemId = it.id;
+          if (e.shiftKey) {
+            if (selectedItemIds.has(it.id)) selectedItemIds.delete(it.id);
+            else selectedItemIds.add(it.id);
+            renderAll();
+            return;
+          }
+          selectOnly(it.id);
           renderAll();
           if (locked) return;
 
           const b = getBoard();
-          // Find all items currently inside this zone
           const insideItems = b.items.filter(child => {
             if (child.id === it.id || child.type === 'zone' || child.type === 'connector') return false;
-            if (['node', 'whiteboard', 'image'].includes(child.type)) {
-              const cx = child.x + child.w / 2, cy = child.y + child.h / 2;
-              return cx >= it.x && cx <= it.x + it.w && cy >= it.y && cy <= it.y + it.h;
-            }
-            if (child.type === 'junction') {
-              return child.x >= it.x && child.x <= it.x + it.w && child.y >= it.y && child.y <= it.y + it.h;
-            }
-            if (child.type === 'stroke' && child.points?.length) {
-              const p = child.points[0];
-              return p.x >= it.x && p.x <= it.x + it.w && p.y >= it.y && p.y <= it.y + it.h;
-            }
-            if (child.type === 'shape') {
-              const cx = (child.x1 + child.x2) / 2, cy = (child.y1 + child.y2) / 2;
-              return cx >= it.x && cx <= it.x + it.w && cy >= it.y && cy <= it.y + it.h;
-            }
-            return false;
+            const box = getItemBounds(child);
+            if (!box) return false;
+            const cx = (box.x1 + box.x2) / 2, cy = (box.y1 + box.y2) / 2;
+            return cx >= it.x && cx <= it.x + it.w && cy >= it.y && cy <= it.y + it.h;
           });
 
           const startX = e.clientX, startY = e.clientY;
@@ -1835,21 +2071,15 @@
         resizer.className = 'resize-handle';
         resizer.addEventListener('pointerdown', (e) => {
           if (locked) return;
-          e.stopPropagation();
-          pushUndo();
+          e.stopPropagation(); pushUndo();
           const sx = e.clientX, sy = e.clientY, sw = it.w, sh = it.h;
           const onMove = (ev) => {
             it.w = Math.max(180, Math.round(sw + (ev.clientX - sx) / view.scale));
             it.h = Math.max(140, Math.round(sh + (ev.clientY - sy) / view.scale));
             renderAll();
           };
-          const onUp = () => {
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', onUp);
-            markSaving();
-          };
-          window.addEventListener('pointermove', onMove);
-          window.addEventListener('pointerup', onUp);
+          const onUp = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); markSaving(); };
+          window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
         });
         el.appendChild(resizer);
 
@@ -1859,25 +2089,27 @@
       function createNodeEl(it, locked, isLinked) {
         const el = document.createElement('div');
         el.dataset.itemId = it.id;
-        el.className = `concept-node ${selectedItemId === it.id ? 'selected' : ''} ${isLinked && selectedItemId !== it.id ? 'neural-linked' : ''}`;
+        el.className = `concept-node ${selectedItemIds.has(it.id) ? 'selected' : ''} ${isLinked && !selectedItemIds.has(it.id) ? 'neural-linked' : ''}`;
         el.style.left = `${it.x}px`;
         el.style.top = `${it.y}px`;
         el.style.width = `${it.w}px`;
         el.style.minHeight = `${it.h}px`;
         el.style.borderColor = it.color || '#38bdf8';
+        el.style.borderWidth = `${it.width || 2}px`;
+        el.style.borderStyle = it.dashed ? 'dashed' : 'solid';
+        el.style.opacity = it.opacity ?? 1;
 
         const textDiv = document.createElement('div');
         textDiv.className = 'concept-node-text';
         textDiv.textContent = it.text || '';
         el.appendChild(textDiv);
 
-        // Quick-Spawn "+" button on right edge
         const quickBtn = document.createElement('button');
         quickBtn.className = 'quick-branch-btn';
         quickBtn.textContent = '+';
         quickBtn.title = 'แตกแขนงโหนดย่อยอัตโนมัติ (Tab)';
         quickBtn.addEventListener('pointerdown', e => e.stopPropagation());
-        quickBtn.addEventListener('click', (e) => { e.stopPropagation(); selectedItemId = it.id; autoCreateNode('node'); });
+        quickBtn.addEventListener('click', (e) => { e.stopPropagation(); selectOnly(it.id); autoCreateNode('node'); });
         el.appendChild(quickBtn);
 
         const resizer = document.createElement('div');
@@ -1906,18 +2138,7 @@
           }
           if (activeTool === 'select') {
             e.stopPropagation();
-            selectedItemId = it.id;
-            renderAll();
-            if (locked) return;
-            const sx = e.clientX, sy = e.clientY, ox = it.x, oy = it.y;
-            let moved = false;
-            const onMove = (ev) => {
-              const dx = (ev.clientX - sx) / view.scale, dy = (ev.clientY - sy) / view.scale;
-              if (!moved && Math.hypot(dx, dy) > 3) { pushUndo(); moved = true; }
-              if (moved) { it.x = Math.round(ox + dx); it.y = Math.round(oy + dy); renderAll(); }
-            };
-            const onUp = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); if (moved) markSaving(); };
-            window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+            startGroupDrag(e, it.id);
           }
         });
 
@@ -1952,12 +2173,14 @@
       function createWhiteboardEl(it, locked, isLinked) {
         const card = document.createElement('div');
         card.dataset.itemId = it.id;
-        card.className = `wb-card ${selectedItemId === it.id ? 'selected' : ''} ${isLinked && selectedItemId !== it.id ? 'neural-linked' : ''}`;
+        card.className = `wb-card ${selectedItemIds.has(it.id) ? 'selected' : ''} ${isLinked && !selectedItemIds.has(it.id) ? 'neural-linked' : ''}`;
         card.style.left = `${it.x}px`;
         card.style.top = `${it.y}px`;
         card.style.width = `${it.w}px`;
         card.style.height = `${it.h}px`;
         card.style.borderColor = it.color || '#a855f7';
+        card.style.borderWidth = `${it.width || 2}px`;
+        card.style.opacity = it.opacity ?? 1;
 
         let cardTool = 'pen';
         let cardColor = it.bg === 'light' ? '#1e293b' : '#ffffff';
@@ -1994,7 +2217,6 @@
           e.stopPropagation(); openFullscreenWhiteboard(it.id);
         });
 
-        // Drag header to move Whiteboard OR connect in connector mode
         header.addEventListener('pointerdown', (e) => {
           if (spacePressed) return;
           if (activeTool === 'connector') {
@@ -2004,22 +2226,10 @@
             return;
           }
           e.stopPropagation();
-          selectedItemId = it.id;
-          renderAll();
-          if (locked) return;
-          const sx = e.clientX, sy = e.clientY, ox = it.x, oy = it.y;
-          let moved = false;
-          const onMove = (ev) => {
-            const dx = (ev.clientX - sx) / view.scale, dy = (ev.clientY - sy) / view.scale;
-            if (!moved && Math.hypot(dx, dy) > 3) { pushUndo(); moved = true; }
-            if (moved) { it.x = Math.round(ox + dx); it.y = Math.round(oy + dy); renderAll(); }
-          };
-          const onUp = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); if (moved) markSaving(); };
-          window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+          startGroupDrag(e, it.id);
         });
         card.appendChild(header);
 
-        // Inline Drawing Area
         const wrap = document.createElement('div');
         wrap.className = `wb-canvas-wrap wb-bg-${it.bg || 'dots'}`;
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -2040,15 +2250,11 @@
           if (locked) return;
           e.stopPropagation();
           wrap.setPointerCapture(e.pointerId);
-          selectedItemId = it.id;
+          selectOnly(it.id);
           const rect = wrap.getBoundingClientRect();
           const lx = ((e.clientX - rect.left) / rect.width) * WB_W;
           const ly = ((e.clientY - rect.top) / rect.height) * WB_H;
-          if (cardTool === 'eraser') {
-            eraseWbNear(it, lx, ly, svg);
-            activeStroke = { erasing: true };
-            return;
-          }
+          if (cardTool === 'eraser') { eraseWbNear(it, lx, ly, svg); activeStroke = { erasing: true }; return; }
           pushUndo();
           if (!it.strokes) it.strokes = [];
           activeStroke = { id: uid(), tool: 'pen', color: cardColor, width: 5, points: [{ x: lx, y: ly }] };
@@ -2070,16 +2276,14 @@
         wrap.addEventListener('pointercancel', endInline);
         card.appendChild(wrap);
 
-        // Quick-Spawn "+" button
         const quickBtn = document.createElement('button');
         quickBtn.className = 'quick-branch-btn';
         quickBtn.textContent = '+';
         quickBtn.title = 'แตกแขนงโหนดย่อยอัตโนมัติ (Tab)';
         quickBtn.addEventListener('pointerdown', e => e.stopPropagation());
-        quickBtn.addEventListener('click', (e) => { e.stopPropagation(); selectedItemId = it.id; autoCreateNode('node'); });
+        quickBtn.addEventListener('click', (e) => { e.stopPropagation(); selectOnly(it.id); autoCreateNode('node'); });
         card.appendChild(quickBtn);
 
-        // Proportional 16:10 Resizer
         const resizer = document.createElement('div');
         resizer.className = 'resize-handle';
         resizer.addEventListener('pointerdown', (e) => {
@@ -2109,7 +2313,7 @@
       function createJunctionEl(it, locked) {
         const dot = document.createElement('div');
         dot.dataset.itemId = it.id;
-        dot.className = `junction-dot ${selectedItemId === it.id ? 'selected' : ''}`;
+        dot.className = `junction-dot ${selectedItemIds.has(it.id) ? 'selected' : ''}`;
         dot.style.left = `${it.x}px`;
         dot.style.top = `${it.y}px`;
         dot.style.borderColor = it.color || '#facc15';
@@ -2124,29 +2328,18 @@
             return;
           }
           e.stopPropagation();
-          selectedItemId = it.id;
-          renderAll();
-          if (locked) return;
-          const sx = e.clientX, sy = e.clientY, ox = it.x, oy = it.y;
-          let moved = false;
-          const onMove = (ev) => {
-            const dx = (ev.clientX - sx) / view.scale, dy = (ev.clientY - sy) / view.scale;
-            if (!moved && Math.hypot(dx, dy) > 2) { pushUndo(); moved = true; }
-            if (moved) { it.x = Math.round(ox + dx); it.y = Math.round(oy + dy); renderAll(); }
-          };
-          const onUp = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); if (moved) markSaving(); };
-          window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+          startGroupDrag(e, it.id);
         });
-
         return dot;
       }
 
       function createImageEl(it, locked) {
         const el = document.createElement('div');
         el.dataset.itemId = it.id;
-        el.className = `canvas-image ${selectedItemId === it.id ? 'selected' : ''}`;
+        el.className = `canvas-image ${selectedItemIds.has(it.id) ? 'selected' : ''}`;
         el.style.left = `${it.x}px`; el.style.top = `${it.y}px`;
         el.style.width = `${it.w}px`; el.style.height = `${it.h}px`;
+        el.style.opacity = it.opacity ?? 1;
         const img = document.createElement('img'); img.src = it.src; el.appendChild(img);
 
         const resizer = document.createElement('div');
@@ -2163,22 +2356,13 @@
 
         el.addEventListener('pointerdown', (e) => {
           if (activeTool !== 'select' || spacePressed) return;
-          e.stopPropagation(); selectedItemId = it.id; renderAll();
-          if (locked) return;
-          const sx = e.clientX, sy = e.clientY, ox = it.x, oy = it.y;
-          let moved = false;
-          const onMove = (ev) => {
-            const dx = (ev.clientX - sx) / view.scale, dy = (ev.clientY - sy) / view.scale;
-            if (!moved && Math.hypot(dx, dy) > 3) { pushUndo(); moved = true; }
-            if (moved) { it.x = Math.round(ox + dx); it.y = Math.round(oy + dy); renderAll(); }
-          };
-          const onUp = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); if (moved) markSaving(); };
-          window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+          e.stopPropagation();
+          startGroupDrag(e, it.id);
         });
         return el;
       }
 
-      // Fullscreen Whiteboard Modal Logic
+      // ================= FULLSCREEN WHITEBOARD MODAL =================
       const wbModal = document.getElementById('wb-modal');
       const wbModalTitle = document.getElementById('wb-modal-title');
       const wbModalStage = document.getElementById('wb-modal-stage');
@@ -2263,7 +2447,7 @@
       wbModalStage.addEventListener('pointerup', endModalDraw);
       wbModalStage.addEventListener('pointercancel', endModalDraw);
 
-      // Eraser on Main Canvas
+      // ================= ERASER & VIEWPORT POINTER EVENTS =================
       function eraseAtPoint(wx, wy) {
         const b = getBoard();
         const th = 16 / view.scale;
@@ -2287,11 +2471,11 @@
         if (b.items.length !== before) { renderAll(); markSaving(); }
       }
 
-      // Main Viewport Pointer Events
       viewportEl.addEventListener('pointerdown', (e) => {
         activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (activePointers.size === 2) {
-          drawState = null; connectState = null; panState = null;
+          drawState = null; connectState = null; panState = null; marqueeState = null;
+          marqueeEl.style.display = 'none';
           const pts = Array.from(activePointers.values());
           pinchStart = {
             dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
@@ -2301,7 +2485,7 @@
           };
           return;
         }
-        if (e.button === 1 || spacePressed || activeTool === 'hand') {
+        if (e.button === 1 || e.button === 2 || spacePressed || activeTool === 'hand') {
           panState = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
           viewportEl.classList.add('panning');
           return;
@@ -2310,11 +2494,16 @@
         const pt = screenToWorld(e.clientX, e.clientY);
         const layer = getActiveLayer();
 
+        // In Select Mode: Dragging on empty canvas starts Marquee Box Group Selection!
         if (activeTool === 'select') {
-          selectedItemId = null;
+          if (!e.shiftKey) selectedItemIds.clear();
+          marqueeState = { startX: e.clientX, startY: e.clientY, curX: e.clientX, curY: e.clientY, additive: e.shiftKey };
+          marqueeEl.style.left = `${e.clientX}px`;
+          marqueeEl.style.top = `${e.clientY}px`;
+          marqueeEl.style.width = '0px';
+          marqueeEl.style.height = '0px';
+          marqueeEl.style.display = 'block';
           renderAll();
-          // Allow dragging blank canvas to pan in select mode for super smooth feel!
-          panState = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
           return;
         }
 
@@ -2353,6 +2542,8 @@
         }
       });
 
+      viewportEl.addEventListener('contextmenu', e => e.preventDefault());
+
       window.addEventListener('pointermove', (e) => {
         if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (activePointers.size === 2 && pinchStart.dist > 0) {
@@ -2368,6 +2559,19 @@
           view.x = panState.vx + (e.clientX - panState.x);
           view.y = panState.vy + (e.clientY - panState.y);
           applyViewTransform(); return;
+        }
+        if (marqueeState) {
+          marqueeState.curX = e.clientX;
+          marqueeState.curY = e.clientY;
+          const lx = Math.min(marqueeState.startX, marqueeState.curX);
+          const ly = Math.min(marqueeState.startY, marqueeState.curY);
+          const lw = Math.abs(marqueeState.curX - marqueeState.startX);
+          const lh = Math.abs(marqueeState.curY - marqueeState.startY);
+          marqueeEl.style.left = `${lx}px`;
+          marqueeEl.style.top = `${ly}px`;
+          marqueeEl.style.width = `${lw}px`;
+          marqueeEl.style.height = `${lh}px`;
+          return;
         }
         const pt = screenToWorld(e.clientX, e.clientY);
         if (connectState) { connectState.curX = pt.x; connectState.curY = pt.y; renderAll(); return; }
@@ -2392,6 +2596,32 @@
         if (activePointers.size < 2) pinchStart.dist = 0;
         if (panState) { panState = null; viewportEl.classList.remove('panning'); }
 
+        if (marqueeState) {
+          marqueeEl.style.display = 'none';
+          const sx1 = Math.min(marqueeState.startX, marqueeState.curX);
+          const sy1 = Math.min(marqueeState.startY, marqueeState.curY);
+          const sx2 = Math.max(marqueeState.startX, marqueeState.curX);
+          const sy2 = Math.max(marqueeState.startY, marqueeState.curY);
+          if (Math.hypot(sx2 - sx1, sy2 - sy1) > 6) {
+            const w1 = screenToWorld(sx1, sy1);
+            const w2 = screenToWorld(sx2, sy2);
+            const selBox = { x1: w1.x, y1: w1.y, x2: w2.x, y2: w2.y };
+            const b = getBoard();
+            const hiddenOrLocked = new Set(b.layers.filter(l => !l.visible || l.locked).map(l => l.id));
+            if (!marqueeState.additive) selectedItemIds.clear();
+            for (const it of b.items) {
+              if (hiddenOrLocked.has(it.layerId) || it.type === 'zone' || it.type === 'connector') continue;
+              const box = getItemBounds(it);
+              if (box && rectsIntersect(selBox, box)) selectedItemIds.add(it.id);
+            }
+            if (selectedItemIds.size > 0) {
+              showToast(`เลือกกลุ่มแล้ว ${selectedItemIds.size} รายการ — ลากย้ายหรือปรับแต่งพร้อมกันได้`);
+            }
+          }
+          marqueeState = null;
+          renderAll();
+        }
+
         if (connectState) {
           const targetEl = document.elementFromPoint(e.clientX, e.clientY)?.closest('.concept-node, .wb-card, .junction-dot');
           const toId = targetEl?.dataset.itemId;
@@ -2406,9 +2636,9 @@
               dashed: brushDashed, arrow: 'end', label: ''
             };
             b.items.push(conn);
-            selectedItemId = conn.id;
+            selectOnly(conn.id);
             markSaving();
-            showToast('ล็อกเส้นเชื่อมสำเร็จ! ย้ายโหนดไปไหนเส้นก็เกาะตามตลอด');
+            showToast('ล็อกเส้นเชื่อมสำเร็จ!');
           }
           connectState = null;
           renderAll();
@@ -2417,7 +2647,7 @@
         if (drawState) {
           if (drawState.type === 'zone') {
             delete drawState._startX; delete drawState._startY;
-            selectedItemId = drawState.id;
+            selectOnly(drawState.id);
             setTool('select');
           }
           drawState = null;
@@ -2437,7 +2667,7 @@
         view.scale = newScale; applyViewTransform();
       }, { passive: false });
 
-      // Image Upload & Ctrl+V Paste
+      // ================= IMAGE UPLOAD & PASTE =================
       function addImageToCanvas(dataUrl) {
         const img = new Image();
         img.onload = () => {
@@ -2453,7 +2683,7 @@
           pushUndo();
           const item = { id: uid(), type: 'image', layerId: getActiveLayer().id, x: Math.round(center.x - w / 2), y: Math.round(center.y - h / 2), w, h, src: compressed };
           getBoard().items.push(item);
-          selectedItemId = item.id; setTool('select'); renderAll(); markSaving();
+          selectOnly(item.id); setTool('select'); renderAll(); markSaving();
           showToast('วางรูปภาพลงกระดานแล้ว');
         };
         img.src = dataUrl;
@@ -2473,7 +2703,7 @@
         const r = new FileReader(); r.onload = () => addImageToCanvas(r.result); r.readAsDataURL(f); imgInput.value = '';
       });
 
-      // Tool Switcher
+      // ================= TOOL SWITCHER & TOP BAR =================
       function setTool(tool) {
         if (tool === 'image') { imgInput.click(); return; }
         activeTool = tool;
@@ -2495,14 +2725,14 @@
         });
       });
 
-      // Top Auto-Spawn & Contextual Bar Events
       document.getElementById('btn-auto-node').addEventListener('click', () => autoCreateNode('node'));
       document.getElementById('btn-auto-wb').addEventListener('click', () => autoCreateNode('whiteboard'));
       document.getElementById('btn-auto-zone').addEventListener('click', autoCreateZone);
       document.getElementById('btn-auto-junction').addEventListener('click', autoCreateJunction);
+      document.getElementById('btn-wrap-zone').addEventListener('click', wrapSelectedInZone);
 
       document.getElementById('btn-conn-arrow').addEventListener('click', () => {
-        const sel = getBoard().items.find(x => x.id === selectedItemId && x.type === 'connector');
+        const sel = getBoard().items.find(x => x.id === getPrimarySelectedId() && x.type === 'connector');
         if (!sel) return;
         pushUndo();
         const order = ['end', 'both', 'none'];
@@ -2510,74 +2740,208 @@
         renderAll(); markSaving();
       });
       document.getElementById('btn-conn-dash').addEventListener('click', () => {
-        const sel = getBoard().items.find(x => x.id === selectedItemId && x.type === 'connector');
+        const sel = getBoard().items.find(x => x.id === getPrimarySelectedId() && x.type === 'connector');
         if (!sel) return;
         pushUndo(); sel.dashed = !sel.dashed; renderAll(); markSaving();
       });
       document.getElementById('btn-conn-split').addEventListener('click', () => {
-        const sel = getBoard().items.find(x => x.id === selectedItemId && x.type === 'connector');
+        const sel = getBoard().items.find(x => x.id === getPrimarySelectedId() && x.type === 'connector');
         if (sel) splitConnectorWithJunction(sel);
       });
       document.getElementById('btn-conn-label').addEventListener('click', () => {
-        const sel = getBoard().items.find(x => x.id === selectedItemId && x.type === 'connector');
+        const sel = getBoard().items.find(x => x.id === getPrimarySelectedId() && x.type === 'connector');
         if (!sel) return;
         showInputModal('ป้ายข้อความบนเส้นเชื่อม', sel.label || '', (val) => {
           pushUndo(); sel.label = val; renderAll(); markSaving();
         });
       });
 
-      document.getElementById('btn-sel-delete').addEventListener('click', () => {
-        if (!selectedItemId) return;
+      function deleteSelectedItems() {
+        if (selectedItemIds.size === 0) return;
         pushUndo();
         const b = getBoard();
-        b.items = b.items.filter(it => it.id !== selectedItemId && it.fromId !== selectedItemId && it.toId !== selectedItemId);
-        selectedItemId = null; renderAll(); markSaving();
-      });
-      document.getElementById('btn-sel-duplicate').addEventListener('click', () => {
-        if (!selectedItemId) return;
-        const b = getBoard();
-        const found = b.items.find(it => it.id === selectedItemId);
-        if (!found || found.type === 'connector') return;
-        pushUndo();
-        const copy = JSON.parse(JSON.stringify(found));
-        copy.id = uid();
-        if (typeof copy.x === 'number') { copy.x += 28; copy.y += 28; }
-        b.items.push(copy); selectedItemId = copy.id; renderAll(); markSaving();
-      });
+        b.items = b.items.filter(it => !selectedItemIds.has(it.id) && !selectedItemIds.has(it.fromId) && !selectedItemIds.has(it.toId));
+        selectedItemIds.clear();
+        renderAll(); markSaving();
+      }
+      document.getElementById('btn-sel-delete').addEventListener('click', deleteSelectedItems);
 
-      // Right Panel Controls
+      function duplicateSelectedItems() {
+        const sel = getSelectedItems().filter(it => it.type !== 'connector');
+        if (sel.length === 0) return;
+        pushUndo();
+        const b = getBoard();
+        const idMap = new Map();
+        const newIds = new Set();
+
+        for (const orig of sel) {
+          const copy = JSON.parse(JSON.stringify(orig));
+          copy.id = uid();
+          idMap.set(orig.id, copy.id);
+          if (copy.type === 'stroke' && copy.points) {
+            copy.points = copy.points.map(p => ({ x: p.x + 32, y: p.y + 32 }));
+          } else if (copy.type === 'shape') {
+            copy.x1 += 32; copy.y1 += 32; copy.x2 += 32; copy.y2 += 32;
+          } else if (typeof copy.x === 'number') {
+            copy.x += 32; copy.y += 32;
+          }
+          b.items.push(copy);
+          newIds.add(copy.id);
+        }
+        // Also duplicate connectors connecting two duplicated items
+        for (const conn of b.items.filter(x => x.type === 'connector')) {
+          if (idMap.has(conn.fromId) && idMap.has(conn.toId)) {
+            const cCopy = JSON.parse(JSON.stringify(conn));
+            cCopy.id = uid();
+            cCopy.fromId = idMap.get(conn.fromId);
+            cCopy.toId = idMap.get(conn.toId);
+            b.items.push(cCopy);
+          }
+        }
+        selectedItemIds = newIds;
+        renderAll(); markSaving();
+        showToast(`ทำสำเนา ${sel.length} รายการแล้ว`);
+      }
+      document.getElementById('btn-sel-duplicate').addEventListener('click', duplicateSelectedItems);
+
+      // ================= RIGHT PANEL CONTROLS (LIVE GROUP SYNC) =================
+      const sliderWidthEl = document.getElementById('slider-width');
+      const sliderOpacityEl = document.getElementById('slider-opacity');
+      const sliderSmoothEl = document.getElementById('slider-smooth');
+      const btnDashed = document.getElementById('btn-toggle-dashed');
+      const customColorPicker = document.getElementById('custom-color-picker');
+      const toggleAutoColorEl = document.getElementById('toggle-auto-color');
       const swatchesEl = document.getElementById('color-swatches');
+
+      function updateDashedBtnUI(isDashed) {
+        btnDashed.textContent = isDashed ? 'เส้นประ - - -' : 'เส้นทึบ ───';
+        btnDashed.classList.toggle('bg-sky-500/20', isDashed);
+        btnDashed.classList.toggle('text-sky-300', isDashed);
+      }
+
+      function syncRightPanelUI() {
+        const selItems = getSelectedItems();
+        const sel = selItems[0] || null;
+        const wVal = sel && sel.width != null ? Math.round(sel.width) : brushWidth;
+        const opVal = sel && sel.opacity != null ? Math.round(sel.opacity * 100) : Math.round(brushOpacity * 100);
+        const smVal = sel && sel.smoothing != null ? Math.round(sel.smoothing) : brushSmooth;
+        const dashVal = sel ? (sel.type === 'zone' ? sel.dashed !== false : Boolean(sel.dashed)) : brushDashed;
+        const colVal = sel && sel.color ? sel.color : brushColor;
+
+        sliderWidthEl.value = Math.max(1, Math.min(32, wVal));
+        document.getElementById('width-val').textContent = `${sliderWidthEl.value} px`;
+        sliderOpacityEl.value = Math.max(10, Math.min(100, opVal));
+        document.getElementById('opacity-val').textContent = `${sliderOpacityEl.value}%`;
+        sliderSmoothEl.value = Math.max(0, Math.min(100, smVal));
+        document.getElementById('smooth-val').textContent = `${sliderSmoothEl.value}%`;
+        updateDashedBtnUI(dashVal);
+        if (/^#[0-9a-f]{6}$/i.test(colVal)) customColorPicker.value = colVal;
+      }
+
+      function applyStyleToSelected(patchFn) {
+        const selItems = getSelectedItems();
+        if (selItems.length === 0) return false;
+        selItems.forEach(it => patchFn(it));
+        renderAll();
+        markSaving();
+        return true;
+      }
+
       PALETTE.forEach(c => {
         const b = document.createElement('button');
         b.className = 'w-6 h-6 rounded-full border-2 border-white/20 hover:scale-110 transition';
         b.style.background = c;
         b.addEventListener('click', () => {
           brushColor = c;
-          document.getElementById('custom-color-picker').value = c;
-          if (selectedItemId) {
-            const it = getBoard().items.find(x => x.id === selectedItemId);
-            if (it && it.color !== undefined) { pushUndo(); it.color = c; renderAll(); markSaving(); }
+          customColorPicker.value = c;
+          if (selectedItemIds.size > 0) {
+            pushUndo();
+            applyStyleToSelected(it => { if (it.color !== undefined) it.color = c; });
           }
         });
         swatchesEl.appendChild(b);
       });
-      document.getElementById('custom-color-picker').addEventListener('input', (e) => {
-        brushColor = e.target.value;
-        if (selectedItemId) {
-          const it = getBoard().items.find(x => x.id === selectedItemId);
-          if (it && it.color !== undefined) { it.color = e.target.value; renderAll(); markSaving(); }
+
+      document.getElementById('btn-random-color').addEventListener('click', () => {
+        const choices = AUTO_COLORS.filter(c => c !== brushColor);
+        const picked = choices[Math.floor(Math.random() * choices.length)] || '#38bdf8';
+        brushColor = picked;
+        customColorPicker.value = picked;
+        if (selectedItemIds.size > 0) {
+          pushUndo();
+          applyStyleToSelected(it => { if (it.color !== undefined) it.color = picked; });
+          showToast('สุ่มสีให้วัตถุที่เลือกแล้ว 🎲');
+        } else {
+          showToast('สุ่มสีปากกาใหม่แล้ว 🎲');
         }
       });
-      document.getElementById('toggle-auto-color').addEventListener('change', (e) => { autoColorEnabled = e.target.checked; });
-      document.getElementById('slider-width').addEventListener('input', e => { brushWidth = Number(e.target.value); document.getElementById('width-val').textContent = `${brushWidth} px`; });
-      document.getElementById('slider-opacity').addEventListener('input', e => { brushOpacity = Number(e.target.value) / 100; document.getElementById('opacity-val').textContent = `${e.target.value}%`; });
-      document.getElementById('slider-smooth').addEventListener('input', e => { brushSmooth = Number(e.target.value); document.getElementById('smooth-val').textContent = `${brushSmooth}%`; });
-      const btnDashed = document.getElementById('btn-toggle-dashed');
+
+      customColorPicker.addEventListener('input', (e) => {
+        brushColor = e.target.value;
+        applyStyleToSelected(it => { if (it.color !== undefined) it.color = e.target.value; });
+      });
+
+      toggleAutoColorEl.addEventListener('change', (e) => {
+        autoColorEnabled = e.target.checked;
+        showToast(autoColorEnabled ? 'เปิดสุ่มสีอัตโนมัติสำหรับเรื่องใหม่' : 'ปิดสุ่มสีอัตโนมัติ (ใช้สีปัจจุบัน)');
+      });
+
+      sliderWidthEl.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        brushWidth = val;
+        document.getElementById('width-val').textContent = `${val} px`;
+        applyStyleToSelected(it => { it.width = val; });
+      });
+
+      sliderOpacityEl.addEventListener('input', (e) => {
+        const val = Number(e.target.value) / 100;
+        brushOpacity = val;
+        document.getElementById('opacity-val').textContent = `${e.target.value}%`;
+        applyStyleToSelected(it => { it.opacity = val; });
+      });
+
+      sliderSmoothEl.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        brushSmooth = val;
+        document.getElementById('smooth-val').textContent = `${val}%`;
+        applyStyleToSelected(it => { if (it.type === 'stroke') it.smoothing = val; });
+      });
+
       btnDashed.addEventListener('click', () => {
-        brushDashed = !brushDashed;
-        btnDashed.textContent = brushDashed ? 'เส้นประ - - -' : 'เส้นทึบ ───';
-        btnDashed.classList.toggle('bg-sky-500/20', brushDashed);
-        btnDashed.classList.toggle('text-sky-300', brushDashed);
+        if (selectedItemIds.size > 0) {
+          pushUndo();
+          const first = getSelectedItems()[0];
+          const nextState = !(first.type === 'zone' ? first.dashed !== false : Boolean(first.dashed));
+          applyStyleToSelected(it => {
+            it.dashed = nextState;
+            if (it.type === 'shape' && it.shapeType === 'dashed-arrow' && !nextState) it.shapeType = 'arrow';
+          });
+        } else {
+          brushDashed = !brushDashed;
+          updateDashedBtnUI(brushDashed);
+        }
+      });
+
+      document.getElementById('btn-reset-defaults').addEventListener('click', () => {
+        brushColor = '#38bdf8';
+        brushWidth = 3;
+        brushOpacity = 1;
+        brushSmooth = 50;
+        brushDashed = false;
+        autoColorEnabled = true;
+        toggleAutoColorEl.checked = true;
+        if (selectedItemIds.size > 0) {
+          pushUndo();
+          applyStyleToSelected(it => {
+            it.width = it.type === 'connector' ? 2.5 : (['node', 'zone', 'whiteboard'].includes(it.type) ? 2 : 3);
+            it.opacity = 1;
+            if (it.type === 'stroke') it.smoothing = 50;
+            it.dashed = it.type === 'zone';
+          });
+        } else {
+          syncRightPanelUI();
+        }
+        showToast('รีเซ็ตค่าสไตล์เริ่มต้นแล้ว ✓');
       });
 
       function applyBoardBackground(bg) {
@@ -2590,25 +2954,35 @@
       }
       document.querySelectorAll('.bg-opt').forEach(btn => btn.addEventListener('click', () => { getBoard().bg = btn.dataset.bg; applyBoardBackground(btn.dataset.bg); markSaving(); }));
 
+      // ================= LAYERS PANEL =================
       function renderLayers() {
         const b = getBoard();
         layersListEl.innerHTML = '';
-        [...b.layers].reverse().forEach(layer => {
+        [...b.layers].reverse().forEach((layer, revIdx) => {
+          const origIdx = b.layers.length - 1 - revIdx;
           const isActive = layer.id === b.activeLayerId;
           const row = document.createElement('div');
-          row.className = `flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl cursor-pointer text-xs transition ${isActive ? 'bg-sky-500/15 border border-sky-400/30 text-sky-200' : 'bg-white/5 border border-transparent text-gray-300 hover:bg-white/10'}`;
+          row.className = `flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl cursor-pointer text-xs transition ${isActive ? 'bg-sky-500/15 border border-sky-400/30 text-sky-200' : 'bg-white/5 border border-transparent text-gray-300 hover:bg-white/10'}`;
           row.innerHTML = `
             <span class="truncate flex-1 font-medium">${escapeHtml(layer.name)}</span>
-            <button data-act="vis" class="p-1 rounded hover:bg-white/10 ${layer.visible ? 'text-gray-200' : 'text-gray-500'}">${layer.visible ? '👁' : '✕'}</button>
-            <button data-act="lock" class="p-1 rounded hover:bg-white/10 ${layer.locked ? 'text-amber-300' : 'text-gray-500'}">${layer.locked ? '🔒' : '🔓'}</button>
-            <button data-act="del" class="p-1 rounded hover:bg-rose-500/20 text-rose-400">🗑</button>
+            <button data-act="up" title="เลื่อนเลเยอร์ขึ้น" class="p-1 rounded hover:bg-white/10 text-gray-400 hover:text-white text-[10px]">▲</button>
+            <button data-act="down" title="เลื่อนเลเยอร์ลง" class="p-1 rounded hover:bg-white/10 text-gray-400 hover:text-white text-[10px]">▼</button>
+            <button data-act="vis" title="ซ่อน/แสดง" class="p-1 rounded hover:bg-white/10 ${layer.visible ? 'text-gray-200' : 'text-gray-500'}">${layer.visible ? '👁' : '✕'}</button>
+            <button data-act="lock" title="ล็อก/ปลดล็อก" class="p-1 rounded hover:bg-white/10 ${layer.locked ? 'text-amber-300' : 'text-gray-500'}">${layer.locked ? '🔒' : '🔓'}</button>
+            <button data-act="del" title="ลบเลเยอร์" class="p-1 rounded hover:bg-rose-500/20 text-rose-400">🗑</button>
           `;
           row.addEventListener('click', (e) => {
             const btn = e.target.closest('button[data-act]');
             if (btn) {
               e.stopPropagation();
               const act = btn.dataset.act;
-              if (act === 'vis') { layer.visible = !layer.visible; renderLayers(); renderAll(); markSaving(); }
+              if (act === 'up' && origIdx < b.layers.length - 1) {
+                pushUndo(); [b.layers[origIdx], b.layers[origIdx + 1]] = [b.layers[origIdx + 1], b.layers[origIdx]];
+                renderLayers(); renderAll(); markSaving();
+              } else if (act === 'down' && origIdx > 0) {
+                pushUndo(); [b.layers[origIdx], b.layers[origIdx - 1]] = [b.layers[origIdx - 1], b.layers[origIdx]];
+                renderLayers(); renderAll(); markSaving();
+              } else if (act === 'vis') { layer.visible = !layer.visible; renderLayers(); renderAll(); markSaving(); }
               else if (act === 'lock') { layer.locked = !layer.locked; renderLayers(); renderAll(); markSaving(); }
               else if (act === 'del') {
                 if (b.layers.length <= 1) { showToast('ต้องมีอย่างน้อย 1 เลเยอร์'); return; }
@@ -2632,7 +3006,7 @@
       });
       document.getElementById('btn-toggle-right-panel').addEventListener('click', () => rightPanel.classList.toggle('hidden'));
 
-      // Sidebar
+      // ================= SIDEBAR & EXPORT =================
       function toggleSidebar(force) {
         const open = typeof force === 'boolean' ? force : !sidebarEl.classList.contains('open');
         sidebarEl.classList.toggle('open', open); sidebarBackdrop.classList.toggle('open', open);
@@ -2680,14 +3054,13 @@
       function switchBoard(id) {
         currentBoardId = id;
         const b = getBoard();
-        selectedItemId = null; undoStack = []; redoStack = [];
+        selectedItemIds.clear(); undoStack = []; redoStack = [];
         updateUndoButtons();
         currentTitleInput.value = b.title;
         applyBoardBackground(b.bg || 'dark-grid');
         renderLayers(); renderSidebarList(); renderAll(); fitToScreen();
       }
 
-      // Export SVG & PNG
       document.getElementById('btn-export-svg').addEventListener('click', () => {
         const b = getBoard();
         const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-700 -500 1400 1000" style="background:#101218">${worldGroup.innerHTML}</svg>`;
@@ -2721,6 +3094,15 @@
           ctx.save(); ctx.strokeStyle = it.color || '#38bdf8'; ctx.lineWidth = it.width || 2.5;
           if (it.dashed) ctx.setLineDash([8, 6]);
           ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); ctx.restore();
+        }
+        for (const it of b.items.filter(x => x.type === 'stroke')) {
+          if (!it.points?.length) continue;
+          ctx.save(); ctx.strokeStyle = it.color || '#38bdf8'; ctx.lineWidth = it.width || 3;
+          ctx.globalAlpha = it.opacity ?? 1; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          if (it.dashed) ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          it.points.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          ctx.stroke(); ctx.restore();
         }
         for (const it of b.items.filter(x => x.type === 'node' || x.type === 'whiteboard')) {
           ctx.save(); ctx.beginPath(); ctx.roundRect(it.x, it.y, it.w, it.h, 14);
@@ -2785,6 +3167,14 @@
         if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); persistNow(true); }
         else if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); }
         else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); doRedo(); }
+        else if ((e.ctrlKey || e.metaKey) && k === 'd') { e.preventDefault(); duplicateSelectedItems(); }
+        else if ((e.ctrlKey || e.metaKey) && k === 'a') {
+          e.preventDefault();
+          const b = getBoard();
+          selectedItemIds = new Set(b.items.filter(x => x.type !== 'zone' && x.type !== 'connector').map(x => x.id));
+          renderAll();
+          showToast(`เลือกทั้งหมด ${selectedItemIds.size} รายการ`);
+        }
         else if (e.key === 'Tab') { e.preventDefault(); autoCreateNode(e.shiftKey ? 'whiteboard' : 'node'); }
         else if (k === 'v') setTool('select');
         else if (k === 'h') setTool('hand');
@@ -2798,12 +3188,13 @@
         else if (k === 'j') autoCreateJunction();
         else if (k === 'i') setTool('image');
         else if (k === 'e') setTool('eraser');
-        else if (e.key === 'F2' && selectedItemId) {
-          const nodeEl = htmlWorld.querySelector(`.concept-node[data-item-id="${selectedItemId}"]`);
+        else if (e.key === 'F2' && selectedItemIds.size === 1) {
+          const nodeEl = htmlWorld.querySelector(`.concept-node[data-item-id="${getPrimarySelectedId()}"]`);
           if (nodeEl) nodeEl.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
         }
-        else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedItemId) {
-          document.getElementById('btn-sel-delete').click();
+        else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedItemIds.size > 0) {
+          e.preventDefault();
+          deleteSelectedItems();
         }
       });
       window.addEventListener('keyup', (e) => { if (e.code === 'Space') { spacePressed = false; setTool(activeTool); } });
