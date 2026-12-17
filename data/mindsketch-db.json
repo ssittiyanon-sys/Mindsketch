@@ -11928,7 +11928,7 @@
     {
       "id": "id_css_deep_complete",
       "title": "CSS (Complete Deep Neural Map)",
-      "updatedAt": 1797482877843,
+      "updatedAt": 1797482879826,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -12420,7 +12420,7 @@
           "color": "#06b6d4",
           "textAlign": "center",
           "fontSize": 12,
-          "collapsed": false,
+          "collapsed": true,
           "textBold": true
         },
         {
