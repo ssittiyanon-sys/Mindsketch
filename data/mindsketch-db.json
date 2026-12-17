@@ -4467,10 +4467,10 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797480362677,
+      "updatedAt": 1797480366836,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
-      "colorCursor": 5,
+      "colorCursor": 6,
       "layers": [
         {
           "id": "layer_main",
@@ -6468,6 +6468,17 @@
           "dashed": false,
           "arrow": "end",
           "label": ""
+        },
+        {
+          "id": "id_6b8dpyq1ef82",
+          "type": "node",
+          "layerId": "layer_main",
+          "x": -1265,
+          "y": -251,
+          "w": 190,
+          "h": 56,
+          "text": "หัวข้อหลักใหม่",
+          "color": "#fb923c"
         }
       ]
     },
