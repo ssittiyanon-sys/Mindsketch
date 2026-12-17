@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797479140326,
+      "updatedAt": 1797479152736,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -5879,7 +5879,7 @@
           "type": "node",
           "layerId": "layer_main",
           "x": -1811,
-          "y": -48,
+          "y": -89,
           "w": 211,
           "h": 46,
           "text": "[data-type] { color: red; }",
