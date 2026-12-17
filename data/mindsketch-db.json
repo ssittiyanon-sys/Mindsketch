@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797481403236,
+      "updatedAt": 1797481409256,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -6628,7 +6628,7 @@
           "toId": "id_thhedewl8wce",
           "color": "#38bdf8",
           "width": 3,
-          "dashed": true,
+          "dashed": false,
           "arrow": "end",
           "label": ""
         }
