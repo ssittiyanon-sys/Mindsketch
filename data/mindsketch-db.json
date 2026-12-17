@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797479336402,
+      "updatedAt": 1797479352794,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -5961,12 +5961,13 @@
           "id": "id_nwxe9y2zsap0",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1482,
-          "y": -348,
+          "x": -1467,
+          "y": -413,
           "w": 190,
-          "h": 56,
-          "text": "หัวข้อย่อยใหม่",
-          "color": "#06b6d4"
+          "h": 122,
+          "text": "<div class=\"my-class\"></div> <button class=\"my-class\"></button> <p class=\"my-class\"></p>",
+          "color": "#06b6d4",
+          "textAlign": "left"
         },
         {
           "id": "id_ha8hh0wvsap0",
@@ -5974,6 +5975,29 @@
           "layerId": "layer_main",
           "fromId": "id_jatvlupviaac",
           "toId": "id_nwxe9y2zsap0",
+          "color": "#06b6d4",
+          "width": 2.5,
+          "dashed": false,
+          "arrow": "end",
+          "label": ""
+        },
+        {
+          "id": "id_m51jk334sncu",
+          "type": "node",
+          "layerId": "layer_main",
+          "x": -1801,
+          "y": -406,
+          "w": 190,
+          "h": 56,
+          "text": ".my-class { color: red; }",
+          "color": "#06b6d4"
+        },
+        {
+          "id": "id_eqy3x9o8sncu",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_nwxe9y2zsap0",
+          "toId": "id_m51jk334sncu",
           "color": "#06b6d4",
           "width": 2.5,
           "dashed": false,
