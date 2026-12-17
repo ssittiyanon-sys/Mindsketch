@@ -7467,7 +7467,7 @@
     {
       "id": "id_z20jwht6dsxl",
       "title": "Neural HTML CSS JS (Full Deep Master)",
-      "updatedAt": 1797471983805,
+      "updatedAt": 1797471988469,
       "bg": "dark-grid",
       "activeLayerId": "layer_core",
       "colorCursor": 6,
@@ -7901,7 +7901,8 @@
           "h": 62,
           "text": "#4 Forms, Interactivity & APIs\nรับข้อมูล & โต้ตอบกับผู้ใช้",
           "color": "#facc15",
-          "textBold": true
+          "textBold": true,
+          "collapsed": false
         },
         {
           "id": "h_4_1",
