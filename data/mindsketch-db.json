@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797480455420,
+      "updatedAt": 1797480474819,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -6477,7 +6477,7 @@
           "y": 77,
           "w": 190,
           "h": 56,
-          "text": "Before/After",
+          "text": "::marker/::selection",
           "color": "#06b6d4"
         },
         {
