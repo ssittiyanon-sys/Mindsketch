@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797481369636,
+      "updatedAt": 1797481403236,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -5446,25 +5446,13 @@
           "id": "id_thhedewl8wce",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1349,
-          "y": -3381,
+          "x": -1436,
+          "y": -3630,
           "w": 263,
           "h": 60,
           "text": "ทุกแท็กคือกล่อง 4 ชั้นจากในออกนอก",
           "color": "#06b6d4",
           "collapsed": false
-        },
-        {
-          "id": "id_se4ddenr8wce",
-          "type": "connector",
-          "layerId": "layer_main",
-          "fromId": "id_dz7ysdz1",
-          "toId": "id_thhedewl8wce",
-          "color": "#06b6d4",
-          "width": 2.5,
-          "dashed": false,
-          "arrow": "end",
-          "label": ""
         },
         {
           "id": "id_xtm37h90avyr",
@@ -6606,6 +6594,41 @@
           "color": "#38bdf8",
           "width": 2.5,
           "dashed": false,
+          "arrow": "end",
+          "label": ""
+        },
+        {
+          "id": "id_itdfneao08wx",
+          "type": "node",
+          "layerId": "layer_main",
+          "x": -1318,
+          "y": -3417,
+          "w": 213,
+          "h": 42,
+          "text": "The areas of the box model",
+          "color": "#38bdf8"
+        },
+        {
+          "id": "id_3ol2tx9g08wx",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_dz7ysdz1",
+          "toId": "id_itdfneao08wx",
+          "color": "#38bdf8",
+          "width": 2.5,
+          "dashed": false,
+          "arrow": "end",
+          "label": ""
+        },
+        {
+          "id": "id_2cktbinr0mwz",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_itdfneao08wx",
+          "toId": "id_thhedewl8wce",
+          "color": "#38bdf8",
+          "width": 3,
+          "dashed": true,
           "arrow": "end",
           "label": ""
         }
