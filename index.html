@@ -653,7 +653,7 @@
       </div>
       <div id="color-swatches" class="grid grid-cols-6 gap-1.5"></div>
       <label class="flex items-center justify-between pt-1 text-[11px] text-gray-300 cursor-pointer">
-        <span>ไล่สีอัตโนมัติตามลำดับชั้น (Hierarchy)</span>
+        <span>สุ่มสีอัตโนมัติเมื่อสร้างเรื่องใหม่</span>
         <input id="toggle-auto-color" type="checkbox" checked class="w-3.5 h-3.5 accent-sky-400 cursor-pointer" />
       </label>
     </div>
@@ -760,7 +760,7 @@
       <button id="wb-modal-close" class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold transition">เสร็จสิ้น</button>
     </div>
     <div class="flex-1 flex items-center justify-center p-3 sm:p-6 overflow-hidden">
-      <div id="wb-modal-stage" class="relative w-full h-full max-w-5xl max-h-[78vh] rounded-2xl border border-white/15 shadow-2xl overflow-hidden wb-bg-dark cursor-crosshair" style="aspect-ratio: 16 / 10; touch-action: none;">
+      <div id="wb-modal-stage" class="relative rounded-2xl border border-white/15 shadow-2xl overflow-hidden wb-bg-dark cursor-crosshair" style="width: min(92vw, calc(80vh * 1.6)); aspect-ratio: 16 / 10; touch-action: none;">
         <svg id="wb-modal-svg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet" class="w-full h-full block"></svg>
       </div>
     </div>
@@ -932,7 +932,7 @@
             { id: nOpt, type: 'node', layerId: lMain, x: 150, y: -175, w: 185, h: 52, text: 'Indexing & Speed', color: '#facc15' },
             { id: nAi, type: 'node', layerId: lMain, x: 365, y: -175, w: 175, h: 52, text: 'AI Query Agent', color: '#34d399' },
             {
-              id: nWb, type: 'whiteboard', layerId: lMain, x: 165, y: -25, w: 340, h: 225,
+              id: nWb, type: 'whiteboard', layerId: lMain, x: 165, y: -25, w: 340, h: 247,
               text: 'ไวท์บอร์ดสเก็ตช์ Flow ระบบ', color: '#a855f7', bg: 'dots',
               strokes: [
                 { id: uid(), tool: 'rect', color: '#38bdf8', width: 5, points: [{ x: 90, y: 140 }, { x: 290, y: 310 }] },
@@ -1697,7 +1697,7 @@
         const parent = getSelectedAttachable();
         const isWb = type === 'whiteboard';
         const w = isWb ? 300 : 175;
-        const h = isWb ? 200 : 54;
+        const h = isWb ? Math.round(w * 0.625) + 34 : 54;
 
         let x, y, color;
         if (parent) {
@@ -1925,7 +1925,7 @@
                 const d = `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
 
                 const isGlow = isSel || linkedConnIds.has(it.id);
-                const col = isSel ? '#38bdf8' : (it.color || '#38bdf8');
+                const col = it.color || '#38bdf8';
                 const w = (it.width || 2.5) + (isSel ? 1.2 : 0);
                 const op = it.opacity ?? 1;
                 const dashAttr = it.dashed ? `stroke-dasharray="9 6"` : (isGlow ? `stroke-dasharray="10 4"` : '');
@@ -2717,13 +2717,38 @@
             const b = getBoard();
             const hiddenOrLocked = new Set(b.layers.filter(l => !l.visible || l.locked).map(l => l.id));
             if (!marqueeState.additive) selectedItemIds.clear();
+            const attachMap = new Map();
             for (const it of b.items) {
+              if (['node', 'whiteboard', 'junction'].includes(it.type)) attachMap.set(it.id, it);
               if (hiddenOrLocked.has(it.layerId) || it.type === 'zone' || it.type === 'connector') continue;
               const box = getItemBounds(it);
               if (box && rectsIntersect(selBox, box)) selectedItemIds.add(it.id);
             }
+            // คลุมเลือกเส้นเชื่อม (Connector) ที่พาดผ่านกรอบเลือก หรือเชื่อมอยู่กับโหนดที่ถูกเลือก
+            for (const it of b.items) {
+              if (it.type !== 'connector' || hiddenOrLocked.has(it.layerId)) continue;
+              const f = attachMap.get(it.fromId), t = attachMap.get(it.toId);
+              if (!f || !t) continue;
+              if (selectedItemIds.has(it.fromId) && selectedItemIds.has(it.toId)) {
+                selectedItemIds.add(it.id);
+                continue;
+              }
+              const fc = getAnchorCenter(f), tc = getAnchorCenter(t);
+              const p1 = getBorderPoint(f, tc), p2 = getBorderPoint(t, fc);
+              const dx = (p2.x - p1.x) * 0.42;
+              const c1x = p1.x + dx, c1y = p1.y, c2x = p2.x - dx, c2y = p2.y;
+              for (let step = 0; step <= 8; step++) {
+                const u = step / 8, inv = 1 - u;
+                const bx = inv * inv * inv * p1.x + 3 * inv * inv * u * c1x + 3 * inv * u * u * c2x + u * u * u * p2.x;
+                const by = inv * inv * inv * p1.y + 3 * inv * inv * u * c1y + 3 * inv * u * u * c2y + u * u * u * p2.y;
+                if (bx >= selBox.x1 && bx <= selBox.x2 && by >= selBox.y1 && by <= selBox.y2) {
+                  selectedItemIds.add(it.id);
+                  break;
+                }
+              }
+            }
             if (selectedItemIds.size > 0) {
-              showToast(`เลือกกลุ่มแล้ว ${selectedItemIds.size} รายการ — ลากย้ายหรือปรับแต่งพร้อมกันได้`);
+              showToast(`เลือกกลุ่มแล้ว ${selectedItemIds.size} รายการ — ลากย้ายหรือเปลี่ยนสีพร้อมกันได้`);
             }
           }
           marqueeState = null;
@@ -2991,7 +3016,7 @@
 
       toggleAutoColorEl.addEventListener('change', (e) => {
         autoColorEnabled = e.target.checked;
-        showToast(autoColorEnabled ? 'เปิดไล่สีอัตโนมัติตามลำดับชั้น (Hierarchy)' : 'ปิดไล่สีอัตโนมัติ (ใช้สีปัจจุบัน)');
+        showToast(autoColorEnabled ? 'เปิดสุ่มสีอัตโนมัติเมื่อสร้างเรื่องใหม่' : 'ปิดสุ่มสีอัตโนมัติ (ใช้สีปัจจุบัน)');
       });
 
       sliderWidthEl.addEventListener('input', (e) => {
