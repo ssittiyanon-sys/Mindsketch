@@ -6493,7 +6493,7 @@
     {
       "id": "id_css_deep_complete",
       "title": "CSS (Complete Deep Neural Map)",
-      "updatedAt": 1797486426100,
+      "updatedAt": 1797486448304,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -10757,25 +10757,13 @@
           "id": "id_3aoll03js3re",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1647,
-          "y": -1105,
+          "x": -1682,
+          "y": -1093,
           "w": 190,
           "h": 259,
           "text": ".feature {\n button {\n  color: blue;\n }\n .link {\n  color: red;\n }\n .text {\n  font-size: 1.3em;\n }\n}",
           "color": "#06b6d4",
           "textAlign": "left"
-        },
-        {
-          "id": "id_yu0omados3re",
-          "type": "connector",
-          "layerId": "layer_main",
-          "fromId": "id_dvrhcxhbr142",
-          "toId": "id_3aoll03js3re",
-          "color": "#06b6d4",
-          "width": 2.5,
-          "dashed": false,
-          "arrow": "end",
-          "label": ""
         },
         {
           "id": "id_i3b4y7ljvlvz",
@@ -10788,18 +10776,6 @@
           "text": ".feature button {\n color: blue;\n}\n.feature .link {\n color: red;\n}\n.feature .text {\n font-size: 1.3em;\n}",
           "color": "#06b6d4",
           "textAlign": "left"
-        },
-        {
-          "id": "id_gcdulsu0vlvz",
-          "type": "connector",
-          "layerId": "layer_main",
-          "fromId": "id_3aoll03js3re",
-          "toId": "id_i3b4y7ljvlvz",
-          "color": "#06b6d4",
-          "width": 2.5,
-          "dashed": false,
-          "arrow": "end",
-          "label": ""
         },
         {
           "id": "id_ifitmo4nylv3",
@@ -10829,7 +10805,7 @@
           "type": "node",
           "layerId": "layer_main",
           "x": -1683,
-          "y": -829,
+          "y": -810,
           "w": 190,
           "h": 181,
           "text": ".feature {\n .heading {\n  color: blue;\n  a {\n   color: green;\n  }\n }\n}",
@@ -10844,6 +10820,30 @@
           "toId": "id_jlwk9pwlyz4f",
           "color": "#06b6d4",
           "width": 2.5,
+          "dashed": false,
+          "arrow": "end",
+          "label": ""
+        },
+        {
+          "id": "id_ir41qate0nr1",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_dvrhcxhbr142",
+          "toId": "id_i3b4y7ljvlvz",
+          "color": "#38bdf8",
+          "width": 3,
+          "dashed": false,
+          "arrow": "end",
+          "label": ""
+        },
+        {
+          "id": "id_kk0iy95p0ok1",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_i3b4y7ljvlvz",
+          "toId": "id_3aoll03js3re",
+          "color": "#38bdf8",
+          "width": 3,
           "dashed": false,
           "arrow": "end",
           "label": ""
