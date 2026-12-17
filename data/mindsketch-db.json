@@ -6493,7 +6493,7 @@
     {
       "id": "id_css_deep_complete",
       "title": "CSS (Complete Deep Neural Map)",
-      "updatedAt": 1797486019322,
+      "updatedAt": 1797486021839,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -10754,11 +10754,11 @@
           "label": ""
         },
         {
-          "id": "id_swzvzt81rkp9",
+          "id": "id_ntrd3ahsrqov",
           "type": "node",
           "layerId": "layer_main",
-          "x": -826,
-          "y": -483,
+          "x": -794,
+          "y": -451,
           "w": 190,
           "h": 56,
           "text": "Before/After",
