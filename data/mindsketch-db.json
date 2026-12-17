@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797480092523,
+      "updatedAt": 1797480104950,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -6317,7 +6317,7 @@
           "y": -448,
           "w": 190,
           "h": 56,
-          "text": "หัวข้อย่อยใหม่",
+          "text": "Pseudo-classes",
           "color": "#06b6d4"
         },
         {
@@ -6340,7 +6340,7 @@
           "y": -339,
           "w": 190,
           "h": 56,
-          "text": "หัวข้อย่อยใหม่",
+          "text": "Pseudo-element",
           "color": "#06b6d4"
         },
         {
