@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797479776883,
+      "updatedAt": 1797479791408,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -6190,7 +6190,7 @@
           "width": 2.5,
           "dashed": false,
           "arrow": "end",
-          "label": ""
+          "label": "contains"
         },
         {
           "id": "id_g3bhrc17183w",
