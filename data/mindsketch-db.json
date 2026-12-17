@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797478524070,
+      "updatedAt": 1797478555095,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -5471,7 +5471,7 @@
           "y": -746,
           "w": 190,
           "h": 56,
-          "text": "หัวข้อย่อยใหม่",
+          "text": "Content",
           "color": "#06b6d4"
         },
         {
@@ -5480,6 +5480,75 @@
           "layerId": "layer_main",
           "fromId": "id_thhedewl8wce",
           "toId": "id_xtm37h90avyr",
+          "color": "#06b6d4",
+          "width": 2.5,
+          "dashed": false,
+          "arrow": "end",
+          "label": ""
+        },
+        {
+          "id": "id_ua3qayfab7gf",
+          "type": "node",
+          "layerId": "layer_main",
+          "x": -1278,
+          "y": -668,
+          "w": 190,
+          "h": 56,
+          "text": "Border",
+          "color": "#06b6d4"
+        },
+        {
+          "id": "id_xvtzfsbnb7gf",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_thhedewl8wce",
+          "toId": "id_ua3qayfab7gf",
+          "color": "#06b6d4",
+          "width": 2.5,
+          "dashed": false,
+          "arrow": "end",
+          "label": ""
+        },
+        {
+          "id": "id_i6qka519bf9n",
+          "type": "node",
+          "layerId": "layer_main",
+          "x": -1278,
+          "y": -592,
+          "w": 190,
+          "h": 56,
+          "text": "หัวข้อย่อยใหม่",
+          "color": "#06b6d4"
+        },
+        {
+          "id": "id_pp91b62obf9n",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_thhedewl8wce",
+          "toId": "id_i6qka519bf9n",
+          "color": "#06b6d4",
+          "width": 2.5,
+          "dashed": false,
+          "arrow": "end",
+          "label": ""
+        },
+        {
+          "id": "id_m845pwm0bj4m",
+          "type": "node",
+          "layerId": "layer_main",
+          "x": -1278,
+          "y": -520,
+          "w": 190,
+          "h": 56,
+          "text": "หัวข้อย่อยใหม่",
+          "color": "#06b6d4"
+        },
+        {
+          "id": "id_p1u3yxqzbj4m",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_thhedewl8wce",
+          "toId": "id_m845pwm0bj4m",
           "color": "#06b6d4",
           "width": 2.5,
           "dashed": false,
