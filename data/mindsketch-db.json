@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797480534367,
+      "updatedAt": 1797480547599,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -6520,12 +6520,13 @@
           "id": "id_fvfq3dhahytg",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1918,
-          "y": 177,
+          "x": -1919,
+          "y": 174,
           "w": 190,
-          "h": 56,
-          "text": "หัวข้อย่อยใหม่",
-          "color": "#06b6d4"
+          "h": 83,
+          "text": "::selection { background: black; color: white; }",
+          "color": "#06b6d4",
+          "textAlign": "left"
         },
         {
           "id": "id_1c86k7dqhytg",
