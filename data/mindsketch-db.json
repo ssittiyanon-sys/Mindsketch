@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797480502179,
+      "updatedAt": 1797480511979,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -6499,9 +6499,10 @@
           "x": -1934,
           "y": 79,
           "w": 190,
-          "h": 56,
-          "text": "หัวข้อย่อยใหม่",
-          "color": "#06b6d4"
+          "h": 142,
+          "text": "/* Your list will now either have red dots, or red numbers */ \nli::marker {\n color: red; \n}",
+          "color": "#06b6d4",
+          "textAlign": "left"
         },
         {
           "id": "id_6i9zp2d9h9su",
