@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797480139073,
+      "updatedAt": 1797480174185,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -6361,9 +6361,9 @@
           "layerId": "layer_main",
           "x": -1922,
           "y": -398,
-          "w": 259,
-          "h": 91,
-          "text": "/* Our link is hovered */ a:hover { outline: 1px dotted green; } /* Sets all even paragraphs to have a different background */ p:nth-child(even) { background: floralwhite; }",
+          "w": 317,
+          "h": 196,
+          "text": "/* Our link is hovered */ \na:hover {\n outline: 1px dotted green; \n} \n\n/* Sets all even paragraphs to have a different background */\np:nth-child(even) { background: floralwhite; }",
           "color": "#06b6d4",
           "textAlign": "left"
         },
