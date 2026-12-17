@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797480124135,
+      "updatedAt": 1797480139073,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -6359,12 +6359,13 @@
           "id": "id_31qz12ij8wk3",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1924,
+          "x": -1922,
           "y": -398,
-          "w": 190,
-          "h": 63,
-          "text": ".my-element::before { content: 'Prefix - '; }",
-          "color": "#06b6d4"
+          "w": 259,
+          "h": 91,
+          "text": "/* Our link is hovered */ a:hover { outline: 1px dotted green; } /* Sets all even paragraphs to have a different background */ p:nth-child(even) { background: floralwhite; }",
+          "color": "#06b6d4",
+          "textAlign": "left"
         },
         {
           "id": "id_3bq8dc698wk3",
