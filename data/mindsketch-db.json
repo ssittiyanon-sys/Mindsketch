@@ -6493,7 +6493,7 @@
     {
       "id": "id_css_deep_complete",
       "title": "CSS (Complete Deep Neural Map)",
-      "updatedAt": 1797487515790,
+      "updatedAt": 1797487559948,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -7498,8 +7498,8 @@
           "id": "n_76",
           "type": "node",
           "layerId": "layer_main",
-          "x": -805,
-          "y": -281,
+          "x": -804,
+          "y": -284,
           "w": 210,
           "h": 46,
           "text": "Nesting",
@@ -10861,18 +10861,6 @@
           "textAlign": "left"
         },
         {
-          "id": "id_j85qlv8xmcbf",
-          "type": "connector",
-          "layerId": "layer_main",
-          "fromId": "n_78",
-          "toId": "id_9jvqh639mcbf",
-          "color": "#22d3ee",
-          "width": 2.5,
-          "dashed": false,
-          "arrow": "end",
-          "label": ""
-        },
-        {
           "id": "id_ztpstgsanmat",
           "type": "node",
           "layerId": "layer_main",
@@ -10880,9 +10868,32 @@
           "y": -569,
           "w": 190,
           "h": 103,
-          "text": ".feature {\n + .heading {\n  color: blue;\n }",
+          "text": ".feature {\n > p {\n  font-size: 1.3em;\n }",
           "color": "#22d3ee",
           "textAlign": "left"
+        },
+        {
+          "id": "id_wos97wxpokei",
+          "type": "node",
+          "layerId": "layer_main",
+          "x": -1156,
+          "y": -635,
+          "w": 190,
+          "h": 56,
+          "text": "หัวข้อย่อยใหม่",
+          "color": "#06b6d4"
+        },
+        {
+          "id": "id_wa3h5mkwokei",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "n_76",
+          "toId": "id_wos97wxpokei",
+          "color": "#06b6d4",
+          "width": 2.5,
+          "dashed": false,
+          "arrow": "end",
+          "label": ""
         }
       ]
     },
