@@ -4467,7 +4467,7 @@
     {
       "id": "id_zbkcq7kk",
       "title": "CSS",
-      "updatedAt": 1797478851664,
+      "updatedAt": 1797478876726,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 5,
@@ -5670,7 +5670,7 @@
           "y": -485,
           "w": 190,
           "h": 56,
-          "text": "* (universal)",
+          "text": "* universal selector",
           "color": "#06b6d4"
         },
         {
@@ -5689,8 +5689,8 @@
           "id": "id_q4cwpaz8hny1",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1139,
-          "y": -419,
+          "x": -1143,
+          "y": -415,
           "w": 190,
           "h": 56,
           "text": "type selector",
@@ -5702,6 +5702,29 @@
           "layerId": "layer_main",
           "fromId": "id_rsl0wixg",
           "toId": "id_q4cwpaz8hny1",
+          "color": "#06b6d4",
+          "width": 2.5,
+          "dashed": false,
+          "arrow": "end",
+          "label": ""
+        },
+        {
+          "id": "id_jatvlupviaac",
+          "type": "node",
+          "layerId": "layer_main",
+          "x": -1143,
+          "y": -343,
+          "w": 190,
+          "h": 56,
+          "text": "class selector",
+          "color": "#06b6d4"
+        },
+        {
+          "id": "id_vys42syyiaad",
+          "type": "connector",
+          "layerId": "layer_main",
+          "fromId": "id_rsl0wixg",
+          "toId": "id_jatvlupviaac",
           "color": "#06b6d4",
           "width": 2.5,
           "dashed": false,
