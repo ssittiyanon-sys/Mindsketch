@@ -6493,7 +6493,7 @@
     {
       "id": "id_css_deep_complete",
       "title": "CSS (Complete Deep Neural Map)",
-      "updatedAt": 1797486621717,
+      "updatedAt": 1797486625209,
       "bg": "dark-grid",
       "activeLayerId": "layer_main",
       "colorCursor": 6,
@@ -7551,8 +7551,8 @@
           "id": "n_80",
           "type": "node",
           "layerId": "layer_main",
-          "x": -1597,
-          "y": -621,
+          "x": -1765,
+          "y": -610,
           "w": 311,
           "h": 129,
           "text": ".card {\n  padding: 1rem;\n  &:hover { border-color: #38bdf8; }\n  & .title { font-weight: bold; }\n}",
@@ -7571,7 +7571,7 @@
           "width": 2,
           "dashed": false,
           "arrow": "end",
-          "label": ""
+          "label": "ใช้ &"
         },
         {
           "id": "n_82",
